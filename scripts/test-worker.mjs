@@ -94,3 +94,18 @@ test("worker falls back to ASSETS when markdown file does not exist", async () =
   assert.equal(res.status, 404);
   assert.equal(res.headers.get("Vary"), "Accept");
 });
+
+test("worker redirects secondary hostnames to https://www.apswood.uk except robots.txt", async () => {
+  const env = mockEnv({
+    "/robots.txt": { body: "User-agent: *\nAllow: /\n", contentType: "text/plain" },
+  });
+
+  for (const host of ["apswood.uk", "apswood.me.uk", "www.apswood.me.uk"]) {
+    const res = await worker.fetch(new Request(`https://${host}/experience/?ref=cv`), env);
+    assert.equal(res.status, 301);
+    assert.equal(res.headers.get("Location"), "https://www.apswood.uk/experience/?ref=cv");
+  }
+
+  const robots = await worker.fetch(new Request("https://apswood.me.uk/robots.txt"), env);
+  assert.equal(robots.status, 200);
+});

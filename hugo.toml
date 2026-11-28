@@ -21,9 +21,19 @@ disableKinds = ["taxonomy", "term", "RSS"]
     baseName = "index"
     isPlainText = true
     notAlternative = false
+  [outputFormats.LLMS]
+    mediaType = "text/plain"
+    baseName = "llms"
+    isPlainText = true
+    notAlternative = true
+  [outputFormats.LLMSFull]
+    mediaType = "text/plain"
+    baseName = "llms-full"
+    isPlainText = true
+    notAlternative = true
 
 [outputs]
-  home = ["HTML", "Markdown"]
+  home = ["HTML", "Markdown", "LLMS", "LLMSFull"]
   section = ["HTML", "Markdown"]
   page = ["HTML", "Markdown"]
 

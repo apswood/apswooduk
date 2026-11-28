@@ -2,12 +2,16 @@
 // Serves Hugo's pre-built index.md files when a client explicitly requests
 // Accept: text/markdown, and passes all other requests to static assets.
 
+const CANONICAL_ORIGIN = "https://www.apswood.uk";
+const ALIAS_HOSTS = new Set(["apswood.uk", "apswood.me.uk", "www.apswood.me.uk"]);
+
 const SECURITY_HEADERS = {
   "Strict-Transport-Security": "max-age=31536000",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Content-Signal": "ai-train=yes, search=yes, ai-input=yes",
 };
 
 /**
@@ -45,7 +49,7 @@ export function prefersMarkdown(acceptHeader) {
 
 /**
  * Map a page pathname to its generated Hugo Markdown asset path, or null if
- * the path points to a non-page file (e.g. .css, .js, .xml, .svg).
+ * the path points to a non-page file (e.g. .css, .js, .xml, .svg, .txt).
  */
 export function markdownAssetPath(pathname) {
   if (!pathname || pathname === "/") return "/index.md";
@@ -82,6 +86,13 @@ export default {
     const method = request.method.toUpperCase();
     const url = new URL(request.url);
 
+    // Consolidate secondary hostnames (apswood.uk, apswood.me.uk, www.apswood.me.uk)
+    // onto https://www.apswood.uk so search and AI engines never split authority.
+    if (ALIAS_HOSTS.has(url.hostname.toLowerCase()) && url.pathname !== "/robots.txt") {
+      const target = new URL(url.pathname + url.search, CANONICAL_ORIGIN);
+      return Response.redirect(target.href, 301);
+    }
+
     if ((method === "GET" || method === "HEAD") && prefersMarkdown(request.headers.get("Accept"))) {
       const mdPath = markdownAssetPath(url.pathname);
       if (mdPath) {
@@ -99,7 +110,7 @@ export default {
           const canonicalPath = url.pathname.endsWith("/") || url.pathname === "/"
             ? url.pathname
             : `${url.pathname}/`;
-          headers.set("Link", `<${new URL(canonicalPath, url).href}>; rel="canonical"`);
+          headers.set("Link", `<${new URL(canonicalPath, CANONICAL_ORIGIN).href}>; rel="canonical"`);
 
           if (method === "HEAD") {
             return new Response(null, { status: mdResponse.status, headers });

@@ -1,0 +1,43 @@
+# Robots and AI crawler directives for apswood.uk and apswood.me.uk
+# Canonical host: {{ site.BaseURL }}
+# Structured LLM index: {{ "llms.txt" | absURL }}
+# Full LLM dossier: {{ "llms-full.txt" | absURL }}
+# Content negotiation: send "Accept: text/markdown" on any page URL for clean Markdown.
+
+User-agent: *
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /eggs/
+Disallow: /connections/
+Disallow: /rehearsal/
+Disallow: /improve-this-cv/
+Disallow: /status/
+Disallow: /js/eggs/
+
+# Explicit permissions for AI search, retrieval and assistant crawlers
+User-agent: OAI-SearchBot
+User-agent: GPTBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: anthropic-ai
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: GoogleOther
+User-agent: Applebot-Extended
+User-agent: Amazonbot
+User-agent: DuckAssistBot
+User-agent: Meta-ExternalAgent
+User-agent: CCBot
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /eggs/
+Disallow: /connections/
+Disallow: /rehearsal/
+Disallow: /improve-this-cv/
+Disallow: /status/
+Disallow: /js/eggs/
+
+Sitemap: {{ "sitemap.xml" | absURL }}
