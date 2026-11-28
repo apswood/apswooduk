@@ -37,5 +37,6 @@ Hidden body.
 SAMPLE
 hugo --destination "$T/out" >/dev/null || { echo "FAIL: build with samples"; exit 1; }
 grep -q "Zz sentinel published" "$T/out/experience/index.html" || { echo "FAIL: published case study not rendered"; exit 1; }
+grep -q "Zz sentinel published" "$T/out/experience/index.md" || { echo "FAIL: published case study not rendered in Markdown"; exit 1; }
 if grep -rqE "Zz sentinel unpublished|zz-hidden-capability" "$T/out"; then echo "FAIL: unpublished content leaked"; exit 1; fi
 echo "publish gate test passed"

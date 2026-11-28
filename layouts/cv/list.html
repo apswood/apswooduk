@@ -3,6 +3,7 @@
 <article class="cv">
 <h1>{{ $p.name }}</h1>
 <p class="lede">{{ $p.headline }}, {{ $p.location }}{{ with $p.clearance }} | {{ . }}{{ end }}</p>
+{{- with $p.pillars }}<p class="meta">{{ delimit . " · " }}</p>{{ end }}
 {{ range $p.summary }}<p>{{ . }}</p>{{ end }}
 <aside class="cv-cta" aria-label="Up to date CV">
   <p><strong>This page is a summary.</strong> For my full, up to date CV, view my LinkedIn profile and message me to ask for the latest copy.</p>
@@ -19,7 +20,7 @@
 {{ end }}
 <h2>Certifications</h2>
 <ul>
-  {{ range hugo.Data.certifications }}{{ if .publish }}<li>{{ .name }}, {{ .issuer }}{{ with .year }} ({{ . }}){{ end }}{{ if ne .status "held" }} ({{ .status }}){{ end }}</li>{{ end }}{{ end }}
+  {{ range hugo.Data.certifications }}{{ if .publish }}<li>{{ .name }}, {{ .issuer }}{{ with .year }} ({{ . }}){{ end }}{{ if ne .status "held" }} ({{ .status }}){{ end }}{{ with .verify_url }} <a href="{{ . }}" rel="noopener noreferrer">Verify</a>{{ end }}</li>{{ end }}{{ end }}
 </ul>
 {{ with hugo.Data.education }}
 <h2>Education</h2>

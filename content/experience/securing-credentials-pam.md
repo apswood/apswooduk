@@ -2,6 +2,7 @@
 title: "Securing credentials: password vault to privileged access"
 attribution: "Led"
 role_line: "Led a CISO-sponsored password security programme and followed it through to a FortiPAM privileged access rollout"
+category: "Security and risk management"
 lenses: [hands-on, operating-model]
 capabilities: [security, engineering, service-governance]
 roles: ["2022-05-head-of-technical-delivery"]
@@ -13,8 +14,18 @@ highlight: true
 publish: true
 ---
 
-Years of acquisitions and team changes had left operational credentials spread across legacy stores and internal wikis, with inconsistent standards and limited oversight. Under executive sponsorship from the CISO, I led Project Ice Age to audit every credential for strength, reuse and staleness, migrate them into one central vault and work with the internal systems team to decommission the legacy stores so no passwords remained in wikis.
+## Context
 
-We tracked progress through a dashboard measured against a 90% strong or very strong password target. Two practical constraints shaped the work. First, an organisational restructure made it harder to identify the right owners for older credentials. Second, the strength checks flagged false positives where the vault held non-password entries such as notes or safe combinations, which we resolved by separating those records into their own categories.
+Years of acquisitions and team changes had left operational credentials spread across legacy stores and internal wikis, with inconsistent standards and limited oversight.
 
-The programme resolved the immediate hygiene gap and built a clear risk case for full privileged access management. I carried that follow-on work through to completion, rolling out FortiPAM to meet audit requirements with automated password management, a secure proxy, unified complexity rules, session recording and SAML single sign-on.
+## Leadership
+
+Under executive sponsorship from the CISO, I led Project Ice Age to remediate credential hygiene across the estate and then built the risk case to carry the follow-on privileged access management programme through to completion.
+
+## Execution
+
+We audited every credential for strength, reuse and staleness, migrated them into a single central vault and worked with the internal systems team to decommission legacy stores so no passwords remained in wikis. Progress was tracked on a dashboard against a 90% strong or very strong password target. When an organisational restructure complicated ownership of older credentials and non-password entries triggered false positives, we resolved ownership systematically and separated non-password records into dedicated categories.
+
+## Outcomes
+
+The programme closed the immediate credential hygiene gap and established the risk case for full privileged access management. I followed that through to a FortiPAM rollout meeting audit requirements with automated password management, a secure proxy, unified complexity rules, session recording and SAML single sign-on.

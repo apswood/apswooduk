@@ -4,18 +4,37 @@
   <h1>{{ .Title }}</h1>
   {{ range $i, $e := $p.about }}<p class="about-story">{{ $e }}{{ if eq (add $i 1) (len $p.about) }} {{ partial "pilot-light.html" "led" }}{{ end }}</p>{{ end }}
   <p>{{ $p.beliefs }}</p>
+  {{ with $p.leadership_philosophy }}
+  <h2>Leadership philosophy</h2>
+  <ul>
+    {{ range . }}<li>{{ . }}</li>{{ end }}
+  </ul>
+  {{ end }}
+  {{ with $p.progression }}
+  <h2>Career progression</h2>
+  <p>Moving from systems engineering through service desk management into senior technical leadership means I understand technology operations from the engineering level upwards.</p>
+  <ul class="brief">
+    {{ range . }}<li><strong>{{ .stage }}:</strong> {{ .detail }}</li>{{ end }}
+  </ul>
+  {{ end }}
   <h2>Career in brief</h2>
   <ul class="brief">
     {{ range hugo.Data.experience }}<li><strong>{{ .title }}</strong>, {{ .org }} <span class="meta">{{ substr .from 0 4 }} to {{ with .to }}{{ substr . 0 4 }}{{ else }}present{{ end }}</span></li>{{ end }}
   </ul>
   <p><a href="/experience/">See the detail on the Experience page</a>, or read about my <a href="/approach/">approach</a>.</p>
-  <h2>Technical expertise</h2>
+  <h2>Capabilities and technical expertise</h2>
+  {{ range $group := slice "Leadership" "Operations" "Commercial" "Technology" }}
+  {{- $items := where (where hugo.Data.skills "publish" true) "group" $group }}
+  {{- with $items }}
+  <h3>{{ $group }}</h3>
   <ul class="skills">
-    {{ range hugo.Data.skills }}{{ if .publish }}<li>{{ .name }}</li>{{ end }}{{ end }}
+    {{ range . }}<li>{{ .name }}</li>{{ end }}
   </ul>
+  {{- end }}
+  {{ end }}
   <h2>Certifications</h2>
   <ul class="skills">
-    {{ range hugo.Data.certifications }}{{ if .publish }}<li>{{ .name }}, {{ .issuer }}{{ with .year }} {{ . }}{{ end }} <span class="meta">({{ .status }})</span></li>{{ end }}{{ end }}
+    {{ range hugo.Data.certifications }}{{ if .publish }}<li>{{ .name }}, {{ .issuer }}{{ with .year }} {{ . }}{{ end }}{{ with .verify_url }} <a href="{{ . }}" rel="noopener noreferrer">Verify</a>{{ end }} <span class="meta">({{ .status }})</span></li>{{ end }}{{ end }}
   </ul>
   {{ with hugo.Data.education }}
   <h2>Education</h2>

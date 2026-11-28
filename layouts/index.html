@@ -4,6 +4,7 @@
   <section class="hero">
     <h1>{{ $p.name }}</h1>
     <p class="lede">{{ $p.headline }}</p>
+    {{- with $p.pillars }}<p class="meta">{{ delimit . " · " }}</p>{{ end }}
     {{ range $p.summary }}<p>{{ . }}</p>{{ end }}
   </section>
   <section class="home-side">

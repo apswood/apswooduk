@@ -1,8 +1,13 @@
 # status must be: held, training complete, exam pending. Rendered exactly as written.
-- { name: "ITIL 5 Foundation", issuer: "PeopleCert", status: "training complete, exam pending", publish: true }   # TODO(andrew): change to held once passed
+- { name: "ITIL 5 Foundation", issuer: "PeopleCert", year: 2026, status: "held", publish: true }
 - { name: "ITIL v3 Practitioner", issuer: "AXELOS", year: 2017, status: "held", publish: true }
 - { name: "ITIL v3 Foundation", issuer: "AXELOS", year: 2016, status: "held", publish: true }
-- { name: "Red Hat Certified Engineer (RHCE)", issuer: "Red Hat", year: 2016, status: "held", publish: true }
+- { name: "Red Hat Certified Engineer (RHCE)", issuer: "Red Hat", year: 2016, status: "held", credential_id: "160-053-104", verify_url: "https://www.redhat.com/rhtapps/certification/verify/?certId=160-053-104&isSearch=False&verify=Verify", publish: true }
 - { name: "Red Hat Certified System Administrator (RHCSA)", issuer: "Red Hat", year: 2016, status: "held", publish: true }
 - { name: "AWS Certified Solutions Architect, Associate", issuer: "Amazon Web Services", year: 2016, status: "held", publish: true }
 - { name: "AWS Certified SysOps Administrator, Associate", issuer: "Amazon Web Services", year: 2016, status: "held", publish: true }
+- { name: "Google App Engine Qualified Developer", issuer: "Google", year: 2016, status: "held", publish: true }
+- { name: "Google BigQuery Qualified Developer", issuer: "Google", year: 2016, status: "held", publish: true }
+- { name: "Google Cloud Storage Qualified Developer", issuer: "Google", year: 2015, status: "held", publish: true }
+- { name: "Google Cloud SQL Qualified Developer", issuer: "Google", year: 2015, status: "held", publish: true }
+- { name: "Google Compute Engine Qualified Developer", issuer: "Google", year: 2015, status: "held", publish: true }

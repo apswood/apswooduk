@@ -2,6 +2,7 @@
 title: "Pantheon: an open-source AI governance kit"
 attribution: "Led"
 role_line: "My own open-source project, published under the MIT licence"
+category: "Operational improvement"
 lenses: [hands-on, operating-model]
 capabilities: [ai-with-oversight, automation, service-governance]
 sector: "Personal project"
