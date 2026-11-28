@@ -16,6 +16,9 @@
   <meta name="description" content="{{ site.Params.description }}">
   {{ if .Params.noindex }}<meta name="robots" content="noindex, nofollow">{{ end }}
   <link rel="canonical" href="{{ .Permalink }}">
+  {{- with .OutputFormats.Get "Markdown" }}
+  <link rel="alternate" type="text/markdown" href="{{ .Permalink }}">
+  {{- end }}
   <meta name="color-scheme" content="light dark">
   <script>
   (function(){var d=document.documentElement;d.classList.add('js');

@@ -8,7 +8,7 @@
   <p><span class="tag">Insights and thoughts</span> {{ hugo.Data.profile.name }}</p>
   {{ .Content }}
   {{- else }}
-  <p>{{ partial "attribution.html" .Params.attribution }} <span class="tag">{{ .Params.status }}</span> {{ .Params.sector }}</p>
+  <p>{{ partial "attribution.html" .Params.attribution }}{{ with .Params.category }} <span class="tag">{{ . }}</span>{{ end }} <span class="tag">{{ .Params.status }}</span> {{ .Params.sector }}</p>
   <p class="lede">{{ .Params.role_line }}</p>
   {{ .Content }}
   <p><strong>Lesson.</strong> {{ .Params.lesson }}</p>

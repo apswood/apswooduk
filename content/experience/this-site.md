@@ -2,6 +2,7 @@
 title: "This site: a CV that checks its own claims"
 attribution: "Led"
 role_line: "A personal project built out of curiosity, designed and maintained by me with AI-assisted coding"
+category: "Operational improvement"
 lenses: [hands-on]
 capabilities: [automation, ai-with-oversight, engineering]
 sector: "Personal project"

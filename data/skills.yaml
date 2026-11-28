@@ -1,15 +1,22 @@
-# From the 2026 CV, Technical Expertise section.
-- { name: "Service delivery and ITIL governance", publish: true }
-- { name: "Major incident management", publish: true }
-- { name: "Service transition", publish: true }
-- { name: "Onshore and offshore team leadership", publish: true }
-- { name: "Microsoft Azure and VMware", publish: true }
-- { name: "Networking, SD-WAN, firewalls and load balancing (Fortinet SD-WAN, Palo Alto including Panorama, Cisco ASA, Juniper SRX)", publish: true }
-- { name: "Microsoft 365, Intune and Azure Virtual Desktop", publish: true }
-- { name: "PowerShell, Python, Power Automate, Power BI and Copilot Studio", publish: true }
-- { name: "ServiceNow and LogicMonitor", publish: true }
-- { name: "ISO 27001, SOC 2, Cyber Essentials and CIS hardening", publish: true }
-- { name: "Operational resilience, business continuity and disaster recovery", publish: true }
-- { name: "Vulnerability and penetration test remediation", publish: true }
-- { name: "Supplier management", publish: true }
-- { name: "HMG-compliant environments (SC cleared, NPPV L3)", publish: true }
+# Grouped into Leadership, Operations, Commercial and Technology.
+- { name: "Onshore and offshore team leadership", group: "Leadership", publish: true }
+- { name: "Organisational integration and operating-model design", group: "Leadership", publish: true }
+- { name: "Team development, coaching and succession", group: "Leadership", publish: true }
+- { name: "Executive and stakeholder communication", group: "Leadership", publish: true }
+- { name: "Service delivery and ITIL governance", group: "Operations", publish: true }
+- { name: "Major incident management", group: "Operations", publish: true }
+- { name: "Service transition and readiness gates", group: "Operations", publish: true }
+- { name: "Proactive problem management", group: "Operations", publish: true }
+- { name: "Operational resilience, business continuity and disaster recovery", group: "Operations", publish: true }
+- { name: "ISO 27001, SOC 2, Cyber Essentials and CIS hardening", group: "Operations", publish: true }
+- { name: "HMG-compliant environments (SC cleared, NPPV L3)", group: "Operations", publish: true }
+- { name: "Supplier management", group: "Commercial", publish: true }
+- { name: "Investment cases and platform consolidation", group: "Commercial", publish: true }
+- { name: "Bid support, SLA design and service profitability", group: "Commercial", publish: true }
+- { name: "Customer retention and executive service reviews", group: "Commercial", publish: true }
+- { name: "Microsoft Azure and VMware", group: "Technology", publish: true }
+- { name: "Networking, SD-WAN, firewalls and load balancing (Fortinet SD-WAN, Palo Alto including Panorama, Cisco ASA, Juniper SRX)", group: "Technology", publish: true }
+- { name: "Microsoft 365, Intune and Azure Virtual Desktop", group: "Technology", publish: true }
+- { name: "PowerShell, Python, Power Automate, Power BI and Copilot Studio", group: "Technology", publish: true }
+- { name: "ServiceNow and LogicMonitor", group: "Technology", publish: true }
+- { name: "Vulnerability and penetration test remediation", group: "Technology", publish: true }

@@ -1,18 +1,37 @@
 name: "Andrew Wood"
-headline: "Managed Services, Technical Service Delivery and Operations Leader"
+headline: "Technology Operations & Engineering Leadership"
+pillars:
+  - "Managed Services"
+  - "Operational Resilience"
+  - "Organisational Integration"
+  - "People Leadership"
 clearance: "SC and NPPV3 cleared"
 summary:
-  - "I led technical delivery for a UK managed service provider, running second- and third-line support across cloud, data, connectivity, unified communications and workplace platforms."
-  - "I have grown into leadership over 13 years, from systems engineer to head of function, and I stay hands-on in third-line escalations and major incidents where it matters most."
-  - "Most of my work sits on the seam between project delivery and live service, and on using data and automation to move support from reactive to proactive."
+  - "I build, integrate and lead high-performing technology operations across cloud, data, connectivity, unified communications and workplace platforms, drawing on 13 years progressing from systems engineer to head of technical delivery at a UK managed service provider."
+  - "I combine hands-on technical judgement with people leadership, operational governance and commercial awareness, aligning engineering teams, operating models and technology platforms to support organisational change, acquisition integration and sustainable customer outcomes."
+  - "I partner with executives, delivery leaders and customers to turn complex estates into resilient, self-sustaining services, developing capable teams that perform reliably without depending on heroics."
 about:
   - "I have an incurable urge to look under the bonnet of how things work. Hand me a railway diagram and I'm instantly hooked on the choreography of routing and signalling that keeps chaos at bay. Hand me the morning news and I'm tracing the cogs turning behind the headlines."
   - "That itch has powered thirteen years of wrangling cloud, network and voice platforms, and it doesn't stop when the laptop closes. Away from work you may find me wrestling with a piano or saxophone, brushing up my Spanish for the fun of it, or sitting down with a good film, especially one with a sharp wit. My playlists wander from jazz and alt-rock to Latin grooves and cinematic downtempo electronic. Travel tends to turn into an architecture tour, which probably explains my soft spot for the clean lines of Scandinavian minimalism."
   - "It all comes back to the same habit. Work out how something fits together well enough and you can make it work for the people who rely on it. That goes for a resilient network as much as a well-timed piece of satire."
 beliefs: "Operational success rests on genuine relationships, structured problem-solving and collaboration. Digital infrastructure underpins social and economic progress, so it has to be dependable and available."
+leadership_philosophy:
+  - "Clear ownership and accountability."
+  - "Empowering technical specialists."
+  - "Customer confidence and trusted technical partnerships."
+  - "Operational discipline without unnecessary bureaucracy."
+  - "Continuous improvement and prevention rather than reaction."
+  - "Developing people alongside improving technology."
+progression:
+  - stage: "1. Technical foundations"
+    detail: "Systems engineering, infrastructure, troubleshooting, automation and technical problem-solving."
+  - stage: "2. Operational management"
+    detail: "Service desk leadership, incident management, service improvement, operational governance and people management."
+  - stage: "3. Strategic technical leadership"
+    detail: "Engineering leadership, managed services, operational integration, organisational development and customer outcomes."
 location: "London"
 service_start: 2013-09        # used by the terminal uptime command
-last_reviewed: 2026-11-19     # shown in the footer
+last_reviewed: 2026-11-28     # shown in the footer
 links:
   linkedin: "https://www.linkedin.com/in/andrew-wood-00791579"
 calling_at: ["Cloud", "Data", "Connectivity", "Unified Comms", "Workplace"]
