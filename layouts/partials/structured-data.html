@@ -1,0 +1,103 @@
+{{- $p := hugo.Data.profile -}}
+{{- $edu := hugo.Data.education -}}
+{{- $base := site.BaseURL -}}
+{{- $personId := printf "%s#person" $base -}}
+{{- $websiteId := printf "%s#website" $base -}}
+{{- $reviewed := time.AsTime $p.last_reviewed | time.Format "2006-01-02" -}}
+
+{{- $skills := slice -}}
+{{- range hugo.Data.skills }}{{ if .publish }}{{ $skills = $skills | append .name }}{{ end }}{{ end -}}
+
+{{- $creds := slice -}}
+{{- range hugo.Data.certifications }}{{ if .publish -}}
+  {{- $cred := dict "@type" "EducationalOccupationalCredential" "name" .name "credentialCategory" "certification" "recognizedBy" (dict "@type" "Organization" "name" .issuer) -}}
+  {{- with .verify_url }}{{ $cred = merge $cred (dict "url" .) }}{{ end -}}
+  {{- $creds = $creds | append $cred -}}
+{{- end }}{{ end -}}
+
+{{- $person := dict
+  "@type" "Person"
+  "@id" $personId
+  "name" $p.name
+  "url" $base
+  "jobTitle" $p.headline
+  "description" (delimit $p.summary " ")
+  "address" (dict "@type" "PostalAddress" "addressLocality" $p.location "addressCountry" "GB")
+  "knowsAbout" $skills
+  "hasCredential" $creds
+  "sameAs" (slice $p.links.linkedin "https://github.com/apswood" "https://apswood.uk/" "https://apswood.me.uk/")
+-}}
+{{- with $edu -}}
+  {{- $person = merge $person (dict "alumniOf" (dict "@type" "CollegeOrUniversity" "name" .org)) -}}
+{{- end -}}
+
+{{- $graph := slice $person -}}
+
+{{- if .IsHome -}}
+  {{- $graph = $graph | append (dict
+    "@type" "WebSite"
+    "@id" $websiteId
+    "url" $base
+    "name" (printf "%s, %s" $p.name $p.headline)
+    "description" site.Params.description
+    "inLanguage" "en-GB"
+    "publisher" (dict "@id" $personId)
+  ) -}}
+  {{- $graph = $graph | append (dict
+    "@type" "ProfilePage"
+    "@id" (printf "%s#profilepage" .Permalink)
+    "url" .Permalink
+    "name" (printf "%s, %s" $p.name $p.headline)
+    "dateModified" $reviewed
+    "inLanguage" "en-GB"
+    "mainEntity" (dict "@id" $personId)
+    "isPartOf" (dict "@id" $websiteId)
+  ) -}}
+{{- else if eq .Section "about" -}}
+  {{- $graph = $graph | append (dict
+    "@type" "ProfilePage"
+    "@id" (printf "%s#profilepage" .Permalink)
+    "url" .Permalink
+    "name" (printf "%s | %s" .Title $p.name)
+    "dateModified" $reviewed
+    "inLanguage" "en-GB"
+    "mainEntity" (dict "@id" $personId)
+    "isPartOf" (dict "@id" $websiteId)
+  ) -}}
+{{- else if and .IsPage (eq .Section "experience") -}}
+  {{- $desc := cond (eq .Params.kind "thought") .Params.summary .Params.role_line -}}
+  {{- $graph = $graph | append (dict
+    "@type" "Article"
+    "@id" (printf "%s#article" .Permalink)
+    "url" .Permalink
+    "headline" .Title
+    "description" $desc
+    "dateModified" $reviewed
+    "inLanguage" "en-GB"
+    "author" (dict "@id" $personId)
+    "publisher" (dict "@id" $personId)
+    "mainEntityOfPage" .Permalink
+  ) -}}
+  {{- $graph = $graph | append (dict
+    "@type" "BreadcrumbList"
+    "itemListElement" (slice
+      (dict "@type" "ListItem" "position" 1 "name" "Home" "item" $base)
+      (dict "@type" "ListItem" "position" 2 "name" "Experience" "item" ("experience/" | absURL))
+      (dict "@type" "ListItem" "position" 3 "name" .Title "item" .Permalink)
+    )
+  ) -}}
+{{- else if not .Params.noindex -}}
+  {{- $graph = $graph | append (dict
+    "@type" "WebPage"
+    "@id" (printf "%s#webpage" .Permalink)
+    "url" .Permalink
+    "name" (printf "%s | %s" .Title $p.name)
+    "dateModified" $reviewed
+    "inLanguage" "en-GB"
+    "about" (dict "@id" $personId)
+    "isPartOf" (dict "@id" $websiteId)
+  ) -}}
+{{- end -}}
+
+{{- $ld := dict "@context" "https://schema.org" "@graph" $graph -}}
+<script type="application/ld+json">{{ $ld | jsonify | safeJS }}</script>

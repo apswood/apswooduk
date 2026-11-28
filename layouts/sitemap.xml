@@ -1,0 +1,12 @@
+{{ printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
+{{- $reviewed := time.AsTime hugo.Data.profile.last_reviewed | time.Format "2006-01-02" -}}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  {{- range .Data.Pages }}
+  {{- if and .Permalink (not .Params.noindex) }}
+  <url>
+    <loc>{{ .Permalink }}</loc>
+    <lastmod>{{ $reviewed }}</lastmod>
+  </url>
+  {{- end }}
+  {{- end }}
+</urlset>

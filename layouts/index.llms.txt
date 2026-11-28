@@ -1,0 +1,41 @@
+{{- $p := hugo.Data.profile -}}
+{{- $pub := where (where site.RegularPages "Section" "experience") "Params.publish" true -}}
+{{- $cases := where $pub "Params.kind" "ne" "thought" -}}
+{{- $thoughts := where $pub "Params.kind" "thought" -}}
+# {{ $p.name }}
+
+> {{ $p.headline }} ({{ delimit $p.pillars " · " }}). Based in {{ $p.location }}, UK ({{ $p.clearance }}). 13 years progressing from Systems Engineer to Head of Technical Delivery in UK managed services, integrating and stabilising cloud, data, connectivity, unified communications and workplace operations.
+
+Canonical site: {{ site.BaseURL }} (also resolves from apswood.uk and apswood.me.uk)
+LinkedIn: {{ $p.links.linkedin }}
+Markdown content negotiation: Any page URL on this site returns clean Markdown when requested with `Accept: text/markdown`.
+
+## Key Verified Outcomes
+
+- Consolidated second- and third-line Cloud, Data, Connectivity and UC teams into one operating model while holding live SLAs, cutting cost to serve by around 47% (Led).
+- Led a function that grew to around 34 engineers under four team leads across onshore and offshore locations (Led).
+- Designed and embedded a proactive problem management framework across a large managed customer base (Led).
+- Co-led maturity of the service transition readiness gate and Early Life Support OLA, preventing a split Active Directory failover flaw for a banking client (Co-led).
+- Led a CISO-sponsored password security programme and followed through to a FortiPAM privileged access rollout (Led).
+- Co-led technical recovery workstream for a national retail/distribution ransomware incident (Co-led).
+- Contributed to consolidating 44 acquired monitoring tools onto LogicMonitor, 261 proactive improvements in a year, 30% fewer major outages, and a 47-point rise in NPS.
+
+## Core Pages
+
+- [Home]({{ site.BaseURL }}): Executive positioning and experience spotlight.
+- [About]({{ "about/" | absURL }}): Leadership philosophy, three-stage career progression, grouped capabilities (Leadership, Operations, Commercial, Technology), certifications (ITIL 5, RHCE, AWS, Google Cloud) and education.
+- [Experience]({{ "experience/" | absURL }}): Full career timeline (2013 to 2026) with explicit attribution (Led, Co-led, Contributed, Supported), lessons learnt, case studies and insights.
+- [Approach]({{ "approach/" | absURL }}): Service transition, data-first automation, human-accountable AI, business and operational strategy, and leadership style.
+- [Printable CV]({{ "cv/" | absURL }}): Concise summary CV aligned with the website.
+- [Contact]({{ "contact/" | absURL }}): Open to permanent leadership roles in managed services, service delivery and technical operations, London or hybrid.
+- [Full LLM Dossier]({{ "llms-full.txt" | absURL }}): Single-file complete profile, role history and published case studies.
+
+## Case Studies
+{{ range $cases.ByWeight }}
+- [{{ .Title }}]({{ .Permalink }}): {{ .Params.attribution }}{{ with .Params.category }} ({{ . }}){{ end }}. {{ .Params.role_line }}
+{{- end }}
+
+## Insights and Thoughts
+{{ range $thoughts.ByWeight }}
+- [{{ .Title }}]({{ .Permalink }}): {{ .Params.summary }}
+{{- end }}

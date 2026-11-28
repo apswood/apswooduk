@@ -1,0 +1,87 @@
+{{- $p := hugo.Data.profile -}}
+{{- $pub := where (where site.RegularPages "Section" "experience") "Params.publish" true -}}
+{{- $cases := where $pub "Params.kind" "ne" "thought" -}}
+{{- $thoughts := where $pub "Params.kind" "thought" -}}
+# {{ $p.name }}: {{ $p.headline }}
+
+{{ delimit $p.pillars " · " }}
+Location: {{ $p.location }}, UK | Clearance: {{ $p.clearance }}
+Canonical URL: {{ site.BaseURL }} (also apswood.uk and apswood.me.uk)
+LinkedIn: {{ $p.links.linkedin }}
+Last reviewed: {{ time.AsTime $p.last_reviewed | time.Format "2 January 2006" }}
+
+## Executive Profile
+{{ range $p.summary }}
+{{ . }}
+{{ end }}
+## Leadership Philosophy
+{{ range $p.leadership_philosophy }}
+- {{ . }}
+{{- end }}
+
+## Career Progression
+{{ range $p.progression }}
+- **{{ .stage }}:** {{ .detail }}
+{{- end }}
+
+## Approach and Business Strategy
+{{ with site.GetPage "/approach" }}
+{{ .RawContent | strings.TrimSpace }}
+{{ end }}
+## Career History and Verified Outcomes
+{{ range sort hugo.Data.experience "from" "desc" }}
+### {{ .title }}, {{ .org }} ({{ .from }} to {{ with .to }}{{ . }}{{ else }}present{{ end }})
+{{ if .publish_summary }}
+{{ .summary }}
+{{ end }}
+{{- range .outcomes }}{{ if .publish }}
+- [{{ .attribution }}]{{ with .status }} ({{ . }}){{ end }} {{ .text }}
+{{- end }}{{ end }}
+{{- with where (.learnt | default slice) "publish" true }}
+
+What I took away:
+{{- range . }}
+- {{ if eq .kind "skill" }}Skill{{ else }}Lesson{{ end }}: {{ .text }}
+{{- end }}
+{{- end }}
+{{ end }}
+## Capabilities and Technical Expertise
+{{ range $group := slice "Leadership" "Operations" "Commercial" "Technology" }}
+{{- $items := where (where hugo.Data.skills "publish" true) "group" $group }}
+{{- with $items }}
+### {{ $group }}
+{{ range . }}
+- {{ .name }}
+{{- end }}
+{{ end }}
+{{- end }}
+## Certifications
+{{ range hugo.Data.certifications }}{{ if .publish }}
+- {{ .name }}, {{ .issuer }}{{ with .year }} ({{ . }}){{ end }} ({{ .status }}){{ with .verify_url }} [Verify]({{ . }}){{ end }}
+{{- end }}{{ end }}
+{{ with hugo.Data.education }}
+## Education
+
+**{{ .title }}**, {{ .org }} ({{ .from }} to {{ .to }}). {{ .project }}
+{{ end }}
+## Case Studies
+{{ range $cases.ByWeight }}
+### {{ .Title }}
+
+Source: {{ .Permalink }}
+Attribution: {{ .Params.attribution }}{{ with .Params.category }} | Category: {{ . }}{{ end }} | Status: {{ .Params.status }} | Sector: {{ .Params.sector }}
+Role: {{ .Params.role_line }}
+
+{{ .RawContent | strings.TrimSpace }}
+
+**Lesson.** {{ .Params.lesson }}
+{{ end }}
+## Insights and Thoughts
+{{ range $thoughts.ByWeight }}
+### {{ .Title }}
+
+Source: {{ .Permalink }}
+Summary: {{ .Params.summary }}
+
+{{ .RawContent | strings.TrimSpace }}
+{{ end }}

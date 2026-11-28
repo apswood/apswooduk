@@ -12,12 +12,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ if .IsHome }}{{ hugo.Data.profile.name }}, {{ hugo.Data.profile.headline }}{{ else }}{{ .Title }} | {{ hugo.Data.profile.name }}{{ end }}</title>
-  <meta name="description" content="{{ site.Params.description }}">
-  {{ if .Params.noindex }}<meta name="robots" content="noindex, nofollow">{{ end }}
+  {{- $p := hugo.Data.profile }}
+  {{- $pageTitle := cond .IsHome (printf "%s, %s" $p.name $p.headline) (printf "%s | %s" .Title $p.name) }}
+  {{- $pageDesc := site.Params.description }}
+  {{- if and .IsPage (eq .Section "experience") }}
+    {{- if eq .Params.kind "thought" }}{{ with .Params.summary }}{{ $pageDesc = . }}{{ end }}
+    {{- else }}{{ with .Params.role_line }}{{ $pageDesc = printf "%s (%s, %s)." . $.Params.attribution $.Params.sector }}{{ end }}{{ end }}
+  {{- else if eq .Section "about" }}
+    {{- $pageDesc = "Leadership philosophy, three-stage career progression, grouped capabilities, certifications (ITIL 5, RHCE, AWS, Google Cloud) and education for Andrew Wood." }}
+  {{- else if eq .Section "experience" }}
+    {{- $pageDesc = "Career history, verified outcomes, case studies and insights from 13 years in UK managed services and technology operations leadership." }}
+  {{- else if eq .Section "approach" }}
+    {{- $pageDesc = "How Andrew Wood leads technology operations: service transition readiness gates, data-first automation, human-accountable AI, business strategy and engineering-led leadership." }}
+  {{- else if eq .Section "contact" }}
+    {{- $pageDesc = "Contact Andrew Wood via LinkedIn. Open to permanent leadership roles in managed services, service delivery and technical operations, London or hybrid." }}
+  {{- end }}
+  <title>{{ $pageTitle }}</title>
+  <meta name="description" content="{{ $pageDesc }}">
+  <meta name="author" content="{{ $p.name }}">
+  {{ if .Params.noindex }}<meta name="robots" content="noindex, nofollow">{{ else }}<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">{{ end }}
   <link rel="canonical" href="{{ .Permalink }}">
+  <link rel="me" href="{{ $p.links.linkedin }}">
   {{- with .OutputFormats.Get "Markdown" }}
   <link rel="alternate" type="text/markdown" href="{{ .Permalink }}">
+  {{- end }}
+  <link rel="alternate" type="text/plain" title="LLMs summary" href="{{ "llms.txt" | absURL }}">
+  <meta property="og:type" content="{{ if and .IsPage (eq .Section "experience") }}article{{ else if or .IsHome (eq .Section "about") }}profile{{ else }}website{{ end }}">
+  <meta property="og:title" content="{{ $pageTitle }}">
+  <meta property="og:description" content="{{ $pageDesc }}">
+  <meta property="og:url" content="{{ .Permalink }}">
+  <meta property="og:site_name" content="{{ $p.name }}">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ $pageTitle }}">
+  <meta name="twitter:description" content="{{ $pageDesc }}">
+  {{- if not .Params.noindex }}
+  {{ partial "structured-data.html" . }}
   {{- end }}
   <meta name="color-scheme" content="light dark">
   <script>
