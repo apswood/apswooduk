@@ -6,12 +6,334 @@
   function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
-  // Theme: system (no attribute) -> light -> dark -> system
+  // Theme: system (no attribute) -> light -> dark -> system. The tree button swaps the pair:
+  // Midsummer / Polar night normally, Midwinter / Aurora Borealis in winter (data-season="winter"). It is on by default from 1 December to 6 January; a tree-button choice is saved
+  // as aw-season ('winter' or 'off') with aw-season-for (the season it applies to).
   var themeBtn = document.getElementById('theme-toggle');
+  var seasonBtn = document.getElementById('season-toggle');
   var labels = { '': 'Theme: system', light: 'Theme: Midsummer', dark: 'Theme: Polar night' };
+  var winterLabels = { '': 'Theme: system', light: 'Theme: Midwinter', dark: 'Theme: Aurora Borealis' };
+  function isWinter() { return root.dataset.season === 'winter'; }
+  // The tree and Hide Snow buttons only exist from 1 December to 6 January (assets/js/season.js, inlined in the head).
+  function inWinterWindow() { return typeof awWinterButtons === 'function' ? awWinterButtons(new Date()) : false; }
+  var snowBtn = document.getElementById('snow-toggle');
+  function snowHidden() { return read('aw-snow-off') === '1'; }
   function showTheme() {
-    if (themeBtn) themeBtn.textContent = labels[root.dataset.theme || ''];
+    if (themeBtn) themeBtn.textContent = (isWinter() ? winterLabels : labels)[root.dataset.theme || ''];
+    if (seasonBtn) {
+      seasonBtn.hidden = !inWinterWindow();
+      seasonBtn.setAttribute('aria-pressed', isWinter() ? 'true' : 'false');
+    }
+    if (snowBtn) {
+      snowBtn.hidden = !isWinter() || !inWinterWindow();
+      snowBtn.setAttribute('aria-pressed', snowHidden() ? 'true' : 'false');
+      snowBtn.lastChild.textContent = snowHidden() ? 'Show Snow' : 'Hide Snow';
+    }
+    snow.sync();
+    festoon.sync();
   }
+
+  /* Falling snow for the winter themes. The snowfield belongs to the page, not the screen: flakes have page
+     coordinates, so they scroll up with the text, and only the visible part is drawn on one viewport-sized canvas.
+     Intensity follows inactivity: subtle while someone is using the page, heavier after 0.5 s idle, a blizzard after
+     3 s (more and larger flakes and a faint still haze, falling straight down at the same speed), and back down on the
+     next interaction. One intensity value eases
+     towards its target and every flake fades in or out as it joins or leaves, so nothing pops. Activity listeners
+     only record a timestamp. Hide Snow and reduced motion override it all (no ramp, no animation loop), and the
+     loop pauses while the tab is hidden. Flake counts are capped, lower on phones, and the canvas DPR is capped. */
+  var snow = (function () {
+    var c = null, ctx = null, flakes = [], raf = 0, last = 0, w = 0, h = 0, color = '#fff', rt = null, sraf = 0;
+    var level = 0, base = 0, maxN = 0, lastAct = 0, haze = 0;
+    var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    function sy() { return window.scrollY || window.pageYOffset || 0; }
+    function flake(y) {
+      return { x: Math.random() * w, y: y, r: 0.5 + Math.random() * 1.1, a: 0, vy: 0.22 + Math.random() * 0.3 };
+    }
+    function size() {
+      var small = window.innerWidth < 600;
+      var dpr = Math.min(window.devicePixelRatio || 1, small ? 1.25 : 1.5);
+      w = window.innerWidth; h = window.innerHeight;
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      base = Math.round(Math.min(48, Math.max(12, (w * h) / 18000)));
+      if (reduce.matches) { base = Math.round(base / 2); maxN = base; }
+      else maxN = small ? 90 : 220;
+      var top = sy();
+      flakes = [];
+      for (var i = 0; i < maxN; i++) {
+        var f = flake(top + Math.random() * h);
+        if (i < base) f.a = 1;
+        flakes.push(f);
+      }
+    }
+    // Keep the field filled around the visible band: a flake that leaves it (by falling, wind or scrolling) comes back
+    // at the other edge, so scrolling down brings new flakes up from below with the content.
+    function wrap(f, top) {
+      if (f.y < top - 8) { f.y = top + h + Math.random() * 12; f.x = Math.random() * w; }
+      else if (f.y > top + h + 8) { f.y = top - Math.random() * 12; f.x = Math.random() * w; }
+      if (f.x < -6) f.x = w + 6; else if (f.x > w + 6) f.x = -6;
+    }
+    function draw() {
+      var top = sy(), grow = 1 + 0.8 * level;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = color;
+      // Four alpha bands, one path each, so fading flakes cost no more than four fills.
+      for (var band = 1; band <= 4; band++) {
+        var lo = (band - 1) / 4, hi = band / 4, any = false;
+        ctx.beginPath();
+        for (var i = 0; i < flakes.length; i++) {
+          var f = flakes[i];
+          if (f.a <= lo || f.a > hi) continue;
+          wrap(f, top);
+          var r = f.r * grow;
+          ctx.moveTo(f.x + r, f.y - top);
+          ctx.arc(f.x, f.y - top, r, 0, 6.283);
+          any = true;
+        }
+        if (any) { ctx.globalAlpha = hi; ctx.fill(); }
+      }
+      ctx.globalAlpha = 1;
+    }
+    function target(now) {
+      var idle = now - lastAct;
+      return idle > 3000 ? 1 : idle > 500 ? 0.45 : 0;
+    }
+    function tick(t) {
+      raf = requestAnimationFrame(tick);
+      var ms = last ? Math.min(50, t - last) : 16.7, dt = ms / 16.7;
+      last = t;
+      var goal = target(t);
+      // Exponential approach: about 1.5 s up to heavy, 2 to 3 s on to a blizzard, under a second back down.
+      var tc = goal < level ? 300 : goal > 0.5 ? 900 : 500;
+      level += (goal - level) * (1 - Math.exp(-ms / tc));
+      var count = base + (maxN - base) * level;
+      var fade = ms / 600;
+      for (var i = 0; i < flakes.length; i++) {
+        var f = flakes[i];
+        var want = i < count ? 1 : 0;
+        if (f.a < want) f.a = Math.min(1, f.a + fade); else if (f.a > want) f.a = Math.max(0, f.a - fade);
+        // Straight down at the same gentle speed at every intensity: a blizzard means more and larger flakes, never
+        // faster or sideways ones.
+        f.y += f.vy * dt;
+      }
+      // Blizzard haze: a faint tint on the canvas element, updated in a few steps rather than every frame.
+      var hz = level > 0.5 ? Math.round((level - 0.5) * 8) : 0;
+      if (hz !== haze) { haze = hz; c.style.backgroundColor = hz ? color.replace(/[\d.]+\)$/, (hz * 0.015).toFixed(3) + ')') : ''; }
+      draw();
+    }
+    function play() { if (c && !raf && !reduce.matches && !document.hidden) { last = 0; raf = requestAnimationFrame(tick); } }
+    function pause() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+    function active() { lastAct = performance.now(); }
+    // While the loop runs it redraws every frame anyway; when still (reduced motion), redraw once per scroll frame.
+    function onScroll() {
+      lastAct = performance.now();
+      if (!c || raf || sraf) return;
+      sraf = requestAnimationFrame(function () { sraf = 0; if (c && !raf) draw(); });
+    }
+    var ACT = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'];
+    function recolor() {
+      if (!c) return;
+      color = getComputedStyle(root).getPropertyValue('--flake').trim() || '#fff';
+      if (!raf) draw();
+    }
+    function on() {
+      if (!c) {
+        c = document.createElement('canvas');
+        c.className = 'aw-snow';
+        c.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(c);
+        ctx = c.getContext('2d');
+        level = 0;
+        haze = 0;
+        lastAct = performance.now();
+        size();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        ACT.forEach(function (ev) { window.addEventListener(ev, active, { passive: true }); });
+      }
+      recolor();
+      draw();
+      play();
+    }
+    function off() {
+      pause();
+      if (sraf) cancelAnimationFrame(sraf);
+      sraf = 0;
+      window.removeEventListener('scroll', onScroll);
+      ACT.forEach(function (ev) { window.removeEventListener(ev, active); });
+      if (c && c.parentNode) c.parentNode.removeChild(c);
+      c = ctx = null;
+      flakes = [];
+      level = 0;
+    }
+    window.addEventListener('resize', function () {
+      if (!c) return;
+      clearTimeout(rt);
+      rt = setTimeout(function () { if (c) { size(); draw(); } }, 150);
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) pause();
+      else { lastAct = performance.now(); play(); }
+    });
+    function onReduce() { if (c) { pause(); level = 0; size(); draw(); play(); } }
+    if (reduce.addEventListener) reduce.addEventListener('change', onReduce);
+    if (window.matchMedia) {
+      var dark = window.matchMedia('(prefers-color-scheme: dark)');
+      if (dark.addEventListener) dark.addEventListener('change', function () { showTheme(); });
+    }
+    return {
+      sync: function () { if (isWinter() && !snowHidden()) on(); else off(); },
+      level: function () { return level; }
+    };
+  })();
+
+  /* Midwinter festoon: a string of faceted C9-style bulbs swagged along the top of the page, drawn as one SVG.
+     It sits behind the page content, so the halos wash soft colour into the background under the text.
+     Halos breathe at different rates (stepped, so the string repaints rarely), one flickers now and then, and a hover or tap
+     brightens a bulb and gives it a small swing. Reduced motion keeps them lit and still. Midwinter only. */
+  var festoon = (function () {
+    var NS = 'http://www.w3.org/2000/svg';
+    var COLS = ['#e8322c', '#1f9a4a', '#2f6fe0', '#f3c623', '#f08a1c'];
+    var el = null, rt = null, ft = null, lastW = 0;
+    var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    var darkMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : { matches: false };
+    function wanted() {
+      if (!isWinter()) return false;
+      var t = root.dataset.theme;
+      return t === 'light' || (t !== 'dark' && !darkMq.matches);
+    }
+    function q(x0, y0, cx, cy, x1, y1, t) {
+      var u = 1 - t;
+      return { x: u * u * x0 + 2 * u * t * cx + t * t * x1, y: u * u * y0 + 2 * u * t * cy + t * t * y1,
+        a: Math.atan2(2 * u * (cy - y0) + 2 * t * (y1 - cy), 2 * u * (cx - x0) + 2 * t * (x1 - cx)) };
+    }
+    function build() {
+      var w = document.documentElement.clientWidth;
+      lastW = w;
+      var small = w < 600;
+      var swags = w < 600 ? 1 : w < 1000 ? 2 : w < 1500 ? 3 : 4;
+      var top = 3, sag = small ? 13 : 17, h = small ? 72 : 82, gap = small ? 38 : 46;
+      var span = w / swags;
+      var per = Math.max(3, Math.round(span / gap));
+      var defs = '<defs>' + COLS.map(function (c, i) {
+        return '<radialGradient id="fh' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".34"/><stop offset=".4" stop-color="' + c + '" stop-opacity=".14"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
+      }).join('') +
+        '<pattern id="ffacet" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0h3.2M0 0v3.2" stroke="#fff" stroke-opacity=".32" stroke-width=".6"/></pattern>' +
+        '<g id="fbulb"><rect x="-2.6" y="0" width="5.2" height="4.2" rx="1" fill="#1d3b22"/><rect x="-2.6" y="1.4" width="5.2" height=".7" fill="#2f5a35"/>' +
+        '<path d="M0 3.6c4.4 0 5.6 4.2 4.3 8.3C3.4 14.8 1.7 17.6 0 19.6c-1.7-2-3.4-4.8-4.3-7.7C-5.6 7.8-4.4 3.6 0 3.6z" fill="currentColor"/>' +
+        '<path d="M0 3.6c4.4 0 5.6 4.2 4.3 8.3C3.4 14.8 1.7 17.6 0 19.6c-1.7-2-3.4-4.8-4.3-7.7C-5.6 7.8-4.4 3.6 0 3.6z" fill="url(#ffacet)"/>' +
+        '<ellipse cx="-1.7" cy="8.6" rx="1.1" ry="2.6" fill="#fff" fill-opacity=".55" transform="rotate(14 -1.7 8.6)"/></g></defs>';
+      var wire = '', bulbs = '', k = 0;
+      for (var sI = 0; sI < swags; sI++) {
+        var x0 = sI * span, x1 = x0 + span, cx = (x0 + x1) / 2, cy = top + sag * 2;
+        var d = 'M' + x0.toFixed(1) + ' ' + top + 'Q' + cx.toFixed(1) + ' ' + cy + ' ' + x1.toFixed(1) + ' ' + top;
+        wire += '<path d="' + d + '" stroke="#2a2d27" stroke-width="2.2"/><path d="' + d + '" stroke="#575c50" stroke-width="1" stroke-dasharray="2.5 3"/>' +
+          '<path d="' + d + '" transform="translate(0 -1.3)" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="7 4 2 6 4 5"/>';
+        for (var b = 0; b < per; b++) {
+          var p = q(x0, top, cx, cy, x1, top, (b + 0.5) / per);
+          var c = k % COLS.length, dur = (2.6 + ((k * 7) % 11) * 0.21).toFixed(2), del = (-((k * 13) % 17) * 0.29).toFixed(2);
+          var sw = (3.4 + ((k * 5) % 7) * 0.35).toFixed(2);
+          bulbs += '<g class="fb" data-i="' + k + '" transform="translate(' + p.x.toFixed(1) + ' ' + (p.y + 0.6).toFixed(1) + ')">' +
+            '<g class="fb-swing" style="--sw:' + sw + 's;--sd:' + del + 's">' +
+            '<circle class="fb-halo" cx="0" cy="14" r="46" fill="url(#fh' + c + ')" style="--gd:' + dur + 's;--gl:' + del + 's"/>' +
+            '<use href="#fbulb" color="' + COLS[c] + '"/></g></g>';
+          k++;
+        }
+      }
+      var svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('class', 'aw-festoon');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('focusable', 'false');
+      svg.setAttribute('width', w);
+      svg.setAttribute('height', h);
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      svg.innerHTML = defs + '<g fill="none">' + wire + '</g>' + bulbs;
+      return svg;
+    }
+    /* Hovering near a bulb, or tapping beside one, makes it brighten and swing. The string sits
+       behind the content, so nothing on it takes pointer events: document-level listeners hit-test the pointer
+       against cached bulb boxes (page coordinates, refreshed on build and resize). Links and buttons keep every
+       click, and a tap on an interactive element is ignored. Reduced motion brightens without the swing. */
+    var boxes = [], mq = 0, mx = 0, my = 0;
+    function measure() {
+      boxes = [];
+      if (!el) return;
+      var sx = window.scrollX || 0, syy = window.scrollY || 0;
+      el.querySelectorAll('.fb').forEach(function (g) {
+        var r = g.querySelector('use').getBoundingClientRect();
+        boxes.push({ g: g, x: r.left + sx + r.width / 2, y: r.top + syy + r.height / 2, hw: r.width / 2 + 6, hh: r.height / 2 + 6, at: 0 });
+      });
+    }
+    function poke(b) {
+      var now = Date.now();
+      if (!b || now - b.at < 900) return;
+      b.at = now;
+      var g = b.g;
+      g.classList.remove('is-poked');
+      void g.getBoundingClientRect();
+      g.classList.add('is-poked');
+      setTimeout(function () { g.classList.remove('is-poked'); }, 1400);
+    }
+    function hit(px, py, slack) {
+      var best = null, bd = Infinity;
+      for (var i = 0; i < boxes.length; i++) {
+        var b = boxes[i], dx = Math.abs(px - b.x), dy = Math.abs(py - b.y);
+        if (dx <= b.hw + slack && dy <= b.hh + slack && dx + dy < bd) { best = b; bd = dx + dy; }
+      }
+      return best;
+    }
+    function onMove(e) {
+      if (!el || e.pointerType === 'touch') return;
+      mx = e.pageX; my = e.pageY;
+      if (mq) return;
+      mq = requestAnimationFrame(function () { mq = 0; if (my < 140) poke(hit(mx, my, 0)); });
+    }
+    function onDown(e) {
+      if (!el || e.pageY > 160) return;
+      if (e.target.closest && e.target.closest('a,button,summary,input,select,textarea,label,[role="button"],[tabindex]')) return;
+      poke(hit(e.pageX, e.pageY, e.pointerType === 'mouse' ? 0 : 24));
+    }
+    function flicker() {
+      clearTimeout(ft);
+      if (!el || reduce.matches) return;
+      ft = setTimeout(function () {
+        if (el && !document.hidden) {
+          var all = el.querySelectorAll('.fb');
+          var g = all[Math.floor(Math.random() * all.length)];
+          if (g) { g.classList.add('is-flicker'); setTimeout(function () { g.classList.remove('is-flicker'); }, 900); }
+        }
+        flicker();
+      }, 7000 + Math.random() * 9000);
+    }
+    function on() {
+      if (el) return;
+      el = build();
+      document.body.insertBefore(el, document.body.firstChild);
+      measure();
+      document.addEventListener('pointermove', onMove, { passive: true });
+      document.addEventListener('pointerdown', onDown, { passive: true });
+      flicker();
+    }
+    function off() {
+      clearTimeout(ft);
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerdown', onDown);
+      if (mq) cancelAnimationFrame(mq);
+      mq = 0;
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+      el = null;
+      boxes = [];
+    }
+    window.addEventListener('resize', function () {
+      if (!el) return;
+      clearTimeout(rt);
+      rt = setTimeout(function () {
+        if (el && document.documentElement.clientWidth !== lastW) { off(); on(); } else measure();
+      }, 200);
+    });
+    if (reduce.addEventListener) reduce.addEventListener('change', function () { if (el) flicker(); });
+    return { sync: function () { if (wanted()) on(); else off(); } };
+  })();
+
   if (themeBtn) {
     themeBtn.addEventListener('click', function () {
       var cur = root.dataset.theme || '';
@@ -20,8 +342,24 @@
       else { delete root.dataset.theme; store('aw-theme', null); }
       showTheme();
     });
-    showTheme();
   }
+  if (snowBtn) {
+    snowBtn.addEventListener('click', function () {
+      store('aw-snow-off', snowHidden() ? null : '1');
+      showTheme();
+    });
+  }
+  if (seasonBtn) {
+    seasonBtn.addEventListener('click', function () {
+      // The choice is kept for this winter season only (see assets/js/season.js, inlined in the page head).
+      if (isWinter()) delete root.dataset.season;
+      else root.dataset.season = 'winter';
+      store('aw-season', isWinter() ? 'winter' : 'off');
+      store('aw-season-for', typeof awSeasonId === 'function' ? String(awSeasonId(new Date())) : null);
+      showTheme();
+    });
+  }
+  showTheme();
 
   // Easter Egg mode: off by default (data-serious="1"). Turning it on removes the serious flag and enables eggs and surprise elements.
   var sBtn = document.getElementById('egg-toggle');
@@ -111,6 +449,7 @@
   }
   window.AW = {
     serious: isSerious,
+    snowLevel: function () { return snow.level(); },
     reducedMotion: function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; },
     egg: function (name, api) { registry[name] = api; return api; },
     load: function (name) {
