@@ -5,10 +5,18 @@
   "compatibility_date": "2026-12-04",
   // Needed by `wrangler preview`, which Cloudflare runs for non-production branches. The block can be empty.
   "previews": {},
+  // Workers Logs (including one log per request) and traces, kept in the Cloudflare dashboard, sampling every request.
   "observability": {
     "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "head_sampling_rate": 1
+    },
     "traces": {
-      "enabled": true
+      "enabled": true,
+      "head_sampling_rate": 1
     }
   },
   "assets": {
