@@ -125,7 +125,7 @@
     '.aw-piano .aw-hw-btn:hover{background:#1e2124}' +
     '.aw-piano .aw-hw-btn:active,.aw-piano .aw-hw-btn.is-down,.aw-piano .aw-hw-btn[aria-pressed="true"]{transform:translateY(1px);background:#0b0c0d;box-shadow:inset 0 1px 3px rgba(0,0,0,.8)}' +
     '.aw-piano .aw-hw-no{min-width:0;width:48px;height:48px;padding:0;border-radius:50%;flex-direction:column;gap:1px;font-size:.62rem;letter-spacing:.04em;line-height:1}' +
-    '.aw-piano .aw-hw-sign{font-family:Arial,Helvetica,sans-serif;font-size:1rem;font-weight:700;line-height:.8}' +
+    '.aw-piano .aw-hw-sign{font-size:1rem;font-weight:700;line-height:.8}' +
     '.aw-piano .aw-hw-btn:disabled{opacity:.5;cursor:default;transform:none;background:#17191b;box-shadow:0 1px 2px rgba(0,0,0,.45)}' +
     '@media(prefers-reduced-motion:reduce){.aw-lcd.is-holding .aw-lcd-fill{transition:none;width:var(--fill,0%)}.aw-piano .aw-hw-btn{transition:none}}' +
     '@media(max-width:560px){.aw-piano-panel{gap:8px}.aw-lcd{height:44px}.aw-lcd-text{font-size:.9rem;letter-spacing:.06em;padding:0 4px}.aw-piano .aw-hw-btn{min-width:56px;padding:0 10px}.aw-piano .aw-hw-no{width:46px;height:46px}}' +
