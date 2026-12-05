@@ -1,0 +1,27 @@
+# Aspects for the signal box egg (static/js/eggs/signal.js), published as /signal.json.
+# k must be one of red, yellow, double or green: the signal artwork lights its lamps from it.
+aspects:
+  - k: red
+    name: "red"
+    badge: "DANGER"
+    cap: "Red. Stop. This is a red aspect, not a suggestion."
+    note: "Rule book: passing at danger requires a signed form and a difficult chat with the signaller."
+  - k: yellow
+    name: "single yellow"
+    badge: "CAUTION"
+    cap: "Single yellow. Caution. Be prepared to stop at the next signal, which is the correct reading and not a metaphor."
+    note: "One clear block ahead. Keep speed steady and hands off production."
+  - k: double
+    name: "double yellow"
+    badge: "PRELIMINARY CAUTION"
+    cap: "Double yellow. Attention. The next signal is at single yellow, so please prepare to prepare."
+    note: "Two blocks clear. Advance warning for engineers who read runbooks early."
+  - k: green
+    name: "green"
+    badge: "CLEAR"
+    cap: "Green. Clear. Points locked and line ahead verified."
+    note: "All blocks clear. Zero heroics required."
+    link_text: "Route set -> Proceed"
+    link_href: "/status/"
+completion_title: "Line clear"
+completion_note: "Every aspect shown, from danger to clear. The route is set and the signaller can finally have that cup of tea."

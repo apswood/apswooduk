@@ -45,9 +45,70 @@
   var controls = document.querySelector('.controls');
   if (controls) controls.hidden = false;
 
+  // Tools nav dropdown: native <details> click works without JS; JS adds desktop hover, Escape and outside-click close.
+  var navMenus = document.querySelectorAll('[data-nav-menu]');
+  if (navMenus.length) {
+    var hoverCapable = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    navMenus.forEach(function (menu) {
+      var summary = menu.querySelector('summary');
+      var closeTimer = null;
+      var pinned = false;
+      function clearClose() { if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; } }
+      function closeMenu() { clearClose(); pinned = false; menu.open = false; }
+
+      if (hoverCapable) {
+        menu.addEventListener('pointerenter', function (e) {
+          if (e.pointerType !== 'mouse') return;
+          clearClose();
+          menu.open = true;
+        });
+        menu.addEventListener('pointerleave', function (e) {
+          if (e.pointerType !== 'mouse' || pinned) return;
+          clearClose();
+          closeTimer = setTimeout(function () { menu.open = false; }, 140);
+        });
+      }
+
+      if (summary) {
+        summary.addEventListener('click', function (e) {
+          if (hoverCapable && menu.open && !pinned) {
+            // Hover already opened the menu: clicking pins it open instead of snapping shut.
+            e.preventDefault();
+            pinned = true;
+          } else {
+            pinned = !menu.open;
+          }
+        });
+      }
+
+      document.addEventListener('click', function (e) {
+        if (menu.open && !menu.contains(e.target)) closeMenu();
+      });
+      menu.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && menu.open) {
+          closeMenu();
+          if (summary) summary.focus();
+        }
+      });
+      menu.addEventListener('focusout', function (e) {
+        if (menu.open && e.relatedTarget && !menu.contains(e.relatedTarget)) closeMenu();
+      });
+    });
+  }
+
   // Egg contract. An egg is a script in /js/eggs/<name>.js that calls AW.egg(name, { start, stop }).
   // Eggs load only on demand, never when Easter Egg mode is off, and must stop() on 'aw:serious'.
-  var registry = {};
+  var registry = {}, kitReady = null;
+  function addScript(src, done) {
+    var s = document.createElement('script');
+    s.src = src; s.onload = done; s.onerror = done;
+    document.head.appendChild(s);
+  }
+  // The shared egg kit (/js/eggs/kit.js) loads once, before the first egg, so every egg can rely on it.
+  function loadKit() {
+    if (!kitReady) kitReady = new Promise(function (resolve) { addScript('/js/eggs/kit.js', resolve); });
+    return kitReady;
+  }
   window.AW = {
     serious: isSerious,
     reducedMotion: function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; },
@@ -55,11 +116,11 @@
     load: function (name) {
       if (isSerious()) return Promise.resolve(null);
       if (registry[name]) return Promise.resolve(registry[name]);
-      return new Promise(function (resolve) {
-        var s = document.createElement('script');
-        s.src = '/js/eggs/' + name + '.js'; s.onload = function () { resolve(registry[name] || null); };
-        s.onerror = function () { resolve(null); };
-        document.head.appendChild(s);
+      return loadKit().then(function () {
+        if (registry[name]) return registry[name];
+        return new Promise(function (resolve) {
+          addScript('/js/eggs/' + name + '.js', function () { resolve(registry[name] || null); });
+        });
       });
     },
     store: store, read: read

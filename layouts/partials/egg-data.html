@@ -8,9 +8,16 @@
 {{- range hugo.Data.experience }}{{ range .outcomes }}{{ if .publish }}{{ $s.Add .attribution 1 }}{{ end }}{{ end }}{{ end -}}
 {{- range where (where site.RegularPages "Section" "experience") "Params.publish" true }}{{ if .Params.attribution }}{{ $s.Add .Params.attribution 1 }}{{ end }}{{ end -}}
 {{- $tags := dict "Led" ($s.Get "Led" | default 0) "Co-led" ($s.Get "Co-led" | default 0) "Contributed" ($s.Get "Contributed" | default 0) "Supported" ($s.Get "Supported" | default 0) -}}
-{{- $term := dict "headline" $p.headline "name" $p.name "service_start" $p.service_start "roles" $roles "tags" $tags -}}
+{{- $term := dict "headline" $p.headline "name" $p.name "service_start" $p.service_start "roles" $roles "tags" $tags "content" hugo.Data.terminal -}}
 {{- $a := resources.FromString "terminal.json" ($term | jsonify) -}}
 {{- $b := resources.FromString "eggs.json" (hugo.Data.eggs | jsonify) -}}
 {{- $c := resources.FromString "dig.json" (hugo.Data.dig | jsonify) -}}
 {{- $d := resources.FromString "notice.json" (hugo.Data.notice | jsonify) -}}
+{{- $e := resources.FromString "piano.json" (hugo.Data.piano | jsonify) -}}
+{{- $f := resources.FromString "board.json" (hugo.Data.board | jsonify) -}}
+{{- $g := resources.FromString "signal.json" (hugo.Data.signal | jsonify) -}}
 {{- $_ := $a.RelPermalink }}{{ $_ = $d.RelPermalink }}{{ $_ = $b.RelPermalink }}{{ $_ = $c.RelPermalink -}}
+{{- $h := resources.FromString "retro.json" (hugo.Data.retro | jsonify) -}}
+{{- $_ = $e.RelPermalink }}{{ $_ = $f.RelPermalink }}{{ $_ = $g.RelPermalink }}{{ $_ = $h.RelPermalink -}}
+{{- $i := resources.FromString "piano-demo.json" (index hugo.Data "piano-demo" | jsonify) -}}
+{{- $_ = $i.RelPermalink -}}

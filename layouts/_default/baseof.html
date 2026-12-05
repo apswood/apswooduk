@@ -50,6 +50,7 @@
   {{ partial "structured-data.html" . }}
   {{- end }}
   <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <script>
   (function(){var d=document.documentElement;d.classList.add('js');
   try{var t=localStorage.getItem('aw-theme');if(t==='light'||t==='dark')d.dataset.theme=t;
@@ -71,6 +72,19 @@
       <a href="/about/"{{ if eq .Section "about" }} aria-current="page"{{ end }}>About</a>
       <a href="/experience/"{{ if eq .Section "experience" }} aria-current="page"{{ end }}>Experience</a>
       <a href="/approach/"{{ if eq .Section "approach" }} aria-current="page"{{ end }}>Approach</a>
+      <details class="nav-menu" data-nav-menu>
+        <summary class="nav-trigger">Tools <span class="nav-caret" aria-hidden="true">▾</span></summary>
+        <div class="nav-drop" role="list">
+          <a role="listitem" href="https://pantheon.apswood.uk/">
+            <span class="nav-drop-title">Pantheon</span>
+            <span class="nav-drop-desc">AI governance kit and documentation</span>
+          </a>
+          <a role="listitem" href="https://fares.apswood.uk/">
+            <span class="nav-drop-title">Ticket Fares</span>
+            <span class="nav-drop-desc">UK rail fare comparison desk</span>
+          </a>
+        </div>
+      </details>
       <a href="/off-the-clock/" data-egg{{ if eq .Section "off-the-clock" }} aria-current="page"{{ end }}>Off the clock</a>
       <a href="/contact/"{{ if eq .Section "contact" }} aria-current="page"{{ end }}>Contact</a>
     </nav>

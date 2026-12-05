@@ -1,0 +1,42 @@
+# Content for retro mode (static/js/eggs/retro.js), published as /retro.json.
+# awards are earned in retro mode and saved in the browser (aw-retro-progress). Their ids are fixed in code:
+# counter (click the visitor counter through every gag), questions (read every answer in Ask Andrew),
+# guestbook (open the archived guestbook) and webring (follow a webring link).
+hazard: "Under Construction - Pardon our dust (est. 2004)"
+welcome: "Welcome to {name}'s Home Page!"
+counter_label: "Visitors:"
+counter_start: 42
+gags:
+  - "Decorative. No visitors were counted."
+  - "That was you clicking it."
+  - "Still decorative."
+  - "No cookies were harmed."
+  - "Audit log: suspiciously local."
+  - "Please stop, the server is a kettle."
+gag_after: "Still not connected to a database."
+badges: ["Best viewed 800x600", "No frames", "Zero cookies"]
+qa:
+  - { q: "Do you like trains?", a: "Yes. Mostly the timetable." }
+  - { q: "Is this website finished?", a: "No." }
+  - { q: "Do you still play the saxophone?", a: "Yes. The neighbours have opinions." }
+  - { q: "What does the visitor counter count?", a: "Nothing. It is decorative." }
+  - { q: "Can I sign the guestbook?", a: "The guestbook is closed for maintenance. It has been closed since 2006." }
+  - { q: "How do I get in touch?", a: "Use the Contact page. It has a LinkedIn button." }
+guestbook_title: "Archived Guestbook (2004-2006)"
+guestbook_note: "Guestbook closed for maintenance since 2006. Read-only archive:"
+guestbook:
+  - { name: "Darren (Darren's Trainz Page)", date: "14 Nov 2004", msg: "Cool site!! Signed from the library PC before my 30 mins run out. Added u to my links." }
+  - { name: "Mum", date: "03 Jan 2005", msg: "Lovely colours Andrew. How do I turn off the clicking noise on my mouse? Love Mum x" }
+  - { name: "SysAdmin_Dave", date: "19 Aug 2005", msg: "Loads in 1.2s over 56k. Zero frames, clean tables, sensible margins. Top marks." }
+  - { name: "WebringBot_v2", date: "28 Mar 2006", msg: "Guestbook locked after 400 suspiciously polite messages about polyphonic ringtones." }
+ring: ["/", "/about/", "/experience/", "/approach/", "/off-the-clock/", "/contact/"]
+footer_note: "Guestbook closed for maintenance since 2006."
+exit_hint: "Press Escape, or use Close, to leave 2004."
+awards_title: "Awards cabinet"
+awards:
+  - { id: counter, label: "Counter fan", how: "Click the visitor counter until it runs out of excuses." }
+  - { id: questions, label: "Asked it all", how: "Read every answer in Ask Andrew." }
+  - { id: guestbook, label: "Archivist", how: "Open the archived guestbook." }
+  - { id: webring, label: "Webring rider", how: "Follow a webring link." }
+completion_title: "Webmaster's award"
+completion_note: "Every award in the cabinet. This page is now officially finished, which in 2004 meant it was abandoned."

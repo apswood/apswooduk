@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import worker, { prefersMarkdown, markdownAssetPath, estimateTokens } from "../worker/index.js";
 
 test("prefersMarkdown parses Accept headers and quality values", () => {
@@ -104,8 +106,35 @@ test("worker redirects secondary hostnames to https://www.apswood.uk except robo
     const res = await worker.fetch(new Request(`https://${host}/experience/?ref=cv`), env);
     assert.equal(res.status, 301);
     assert.equal(res.headers.get("Location"), "https://www.apswood.uk/experience/?ref=cv");
+    assert.equal(res.headers.get("Strict-Transport-Security"), "max-age=31536000");
+    assert.equal(res.headers.get("X-Content-Type-Options"), "nosniff");
   }
 
   const robots = await worker.fetch(new Request("https://apswood.me.uk/robots.txt"), env);
   assert.equal(robots.status, 200);
+});
+
+test("worker serves HEAD requests for Markdown with security headers and empty body", async () => {
+  const env = mockEnv({
+    "/about/index.md": { body: "# About\n", contentType: "text/markdown; charset=utf-8" },
+  });
+
+  const res = await worker.fetch(
+    new Request("https://www.apswood.uk/about/", { method: "HEAD", headers: { Accept: "text/markdown" } }),
+    env,
+  );
+
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.equal(res.headers.get("Content-Security-Policy"), "default-src 'none'; frame-ancestors 'none'");
+  assert.equal(res.headers.get("Vary"), "Accept");
+  assert.equal(res.headers.get("Link"), '<https://www.apswood.uk/about/>; rel="canonical"');
+  assert.equal(await res.text(), "");
+});
+
+test("wrangler.jsonc enables Workers observability and traces", () => {
+  const raw = fs.readFileSync(path.resolve(import.meta.dirname, "../wrangler.jsonc"), "utf8");
+  const parsed = JSON.parse(raw.replace(/^\s*\/\/.*$/gm, ""));
+  assert.equal(parsed.observability?.enabled, true);
+  assert.equal(parsed.observability?.traces?.enabled, true);
 });

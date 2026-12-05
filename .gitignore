@@ -6,3 +6,5 @@ resources/
 .agents/
 .claude/
 skills-lock.json
+.wrangler/
+node_modules/

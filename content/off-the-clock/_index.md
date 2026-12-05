@@ -12,6 +12,11 @@ On screen I like things sharp and dry: the uncomfortable brilliance of [Peep Sho
 
 It all comes back to the same habit: work out how something fits together and it becomes infinitely more fun, whether that is a complex transport interchange, a piece of photography, or a deadpan punchline. {{< pilot "signal" >}}
 
+## Tools I have built
+
+- [Ticket Fares Tapper](https://fares.apswood.uk/): A UK rail fare comparison desk weighing direct tickets, split-ticketing, day travelcards and contactless pay-as-you-go caps across the West Coast Main Line, East Coast Main Line and London zones 1 to 3.
+- [Pantheon](https://pantheon.apswood.uk/): An open-source starter kit of advisory AI agents and governance skills for IT operations and managed service teams.
+
 ## Rabbit holes, tools and curiosities
 
 A few practical tools, dashboards, and digital corners worth a look:

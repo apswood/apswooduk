@@ -1,7 +1,7 @@
 {{ define "main" }}
 {{ $steps := hugo.Data.rehearsal.steps }}
 {{ $d := hugo.Data.rehearsal.details }}
-<div data-egg-page="rehearsal">
+<div data-egg-page="rehearsal" data-done-title="{{ hugo.Data.rehearsal.completion_title }}" data-done-note="{{ hugo.Data.rehearsal.completion_note }}">
   <p class="serious-note">Easter Egg mode is off, so this page is switched off.</p>
   <div class="egg-content rehearsal">
     <h1>Interview rehearsal</h1>
@@ -14,7 +14,7 @@
       </li>
       {{ end }}
     </ol>
-    <p class="egg-row"><button type="button" class="chip" data-rerun hidden>Run it again</button> <span role="status" aria-live="polite" data-run-msg class="meta"></span></p>
+    <p class="egg-row"><button type="button" class="chip" data-rerun hidden>Run it again</button> <button type="button" class="chip" data-rereset hidden>Reset</button> <span role="status" aria-live="polite" data-run-msg class="meta"></span></p>
   </div>
 </div>
 <script id="rehearsal-details" type="application/json">{{ $d | jsonify | safeJS }}</script>

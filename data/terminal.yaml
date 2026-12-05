@@ -1,0 +1,88 @@
+# Commands for the terminal egg (static/js/eggs/terminal.js). Published inside /terminal.json as "content".
+# Each command has a group for help (core, ops or more). Output is either built in code (run: name)
+# or written here as out: a list of lines. A line is a string, or a list of parts { text, cls, href }.
+# cls is one of ok, cyan, amber, muted, err. go: sends the visitor to a page after delay_ms.
+# count: false keeps a command out of the "commands tried" total.
+title: "SERVICE OPS // apswood@london"
+prompt: "apswood@london:~$"
+quick: ["help", "traceroute career", "integrity-check", "train", "eggs", "clear"]
+not_found: "Command not found. Raised as a request. Triage in progress."
+complete_title: "CHANGE CLOSED: every command tried."
+complete_note: "All commands executed without incident. Post-implementation review: suspiciously smooth."
+groups:
+  core: "Core"
+  ops: "Ops"
+  more: "More"
+commands:
+  - { cmd: "help", group: core, run: help }
+  - { cmd: "whoami", group: core, run: whoami }
+  - { cmd: "uptime", group: core, run: uptime }
+  - cmd: "ls"
+    group: core
+    aliases: ["ls -l", "ls -la"]
+    out:
+      - [{ text: "about/  approach/  ", cls: cyan }, { text: "career.log  " }, { text: "eggs/  experience/  ", cls: cyan }, { text: "notice.txt  ", cls: amber }, { text: "rehearsal/  status/  tools/", cls: cyan }]
+  - { cmd: "clear", group: core, run: clear }
+  - { cmd: "reset", group: core, run: reset, count: false }
+  - { cmd: "exit", group: core, run: exit }
+  - { cmd: "traceroute career", group: ops, run: traceroute }
+  - { cmd: "ping andrew", group: ops, run: ping }
+  - { cmd: "integrity-check", group: ops, run: integrity }
+  - cmd: "status"
+    group: ops
+    go: "/status/"
+  - { cmd: "eggs", group: ops, run: eggs }
+  - cmd: "train"
+    group: more
+    art:
+      - '      o O o __'
+      - '  ___][____][__\__     [1W42 LONDON]'
+      - ' |  _  _  _  _  __\___   ON TIME'
+      - ' =-(o)-(o)--(o)-(o)--=o==>'
+    out:
+      - [{ text: "Service 1W42 to London: running on time. Coffee trolley in Coach C.", cls: muted }]
+  - cmd: "fares"
+    group: more
+    out:
+      - [{ text: "Ticket Fares -> ", cls: amber }, { href: "https://fares.apswood.uk/", text: "https://fares.apswood.uk/" }, { text: " (UK rail fare comparison desk)", cls: muted }]
+  - cmd: "pantheon"
+    group: more
+    out:
+      - [{ text: "Pantheon     -> ", cls: amber }, { href: "https://pantheon.apswood.uk/", text: "https://pantheon.apswood.uk/" }, { text: " (AI governance kit and documentation)", cls: muted }]
+  - { cmd: "dig", group: more, run: dig }
+  - cmd: "play"
+    group: more
+    go: "/404.html"
+  - cmd: "rehearse"
+    group: more
+    go: "/rehearsal/"
+  - { cmd: "cat notice.txt", group: more, run: notice }
+  - cmd: "make coffee"
+    group: more
+    out:
+      - [{ text: "418 I'm a teapot", cls: amber }]
+  - cmd: "answer"
+    group: more
+    wait: "Computing..."
+    delay_ms: 1500
+    out:
+      - [{ text: "42. The requirements were never clear.", cls: cyan }]
+  - cmd: "hola"
+    group: more
+    out:
+      - [{ text: "Hola. Estoy aprendiendo español. Ten paciencia con mi subjuntivo.", cls: cyan }]
+  - cmd: "sudo hire andrew"
+    group: more
+    go: "/contact/"
+    delay_ms: 700
+    out:
+      - [{ text: "Permission granted. Routing to /contact/...", cls: ok }]
+  - cmd: "rm -rf /"
+    group: more
+    out:
+      - [{ text: "[CAB REJECTED] ", cls: err }, { text: "Change rejected. Emergency CAB convened. Request denied with feedback." }]
+ping:
+  - { ms: "11.4", note: "pre-coffee" }
+  - { ms: "14.2", note: "kettle boiling" }
+  - { ms: "9.8", note: "first espresso" }
+  - { ms: "12.6", note: "steady" }

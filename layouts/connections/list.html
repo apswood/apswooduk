@@ -1,6 +1,6 @@
 {{ define "main" }}
 {{ $c := hugo.Data.connections }}
-<div data-egg-page="connections">
+<div data-egg-page="connections" data-done-title="{{ $c.completion_title }}" data-done-note="{{ $c.completion_note }}">
   <p class="serious-note">Easter Egg mode is off, so this page is switched off.</p>
   <div class="egg-content">
     <h1>How it all connects</h1>

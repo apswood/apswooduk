@@ -1,53 +1,93 @@
-# Original strata and finds for the Dig. To add a find, append to finds with a stratum id,
-# a position (x and y as percentages inside that stratum), a name and a caption.
+# Strata and finds for the Dig. To add a find, append to finds with a stratum id,
+# a position (x and y as percentages inside that stratum), depth_m, material, name and caption.
 strata:
   - id: paving
     label: Paving
+    depth: "0-1.5 m"
+    era: "Present day"
     caption: "Street level. Everything below has been waiting here, patiently."
   - id: ducts
     label: Fibre and power ducts
+    depth: "1.5-4 m"
+    era: "1980s-present"
     caption: "Fibre and power ducts. Somebody's weekend depends on these."
   - id: sewer
     label: Victorian brick sewer
+    depth: "4-8 m"
+    era: "c. 1865"
     caption: "Victorian brick sewer. Built to last and, awkwardly, it did."
   - id: fleet
     label: The River Fleet
+    depth: "8-12 m"
+    era: "Medieval-1760s"
     caption: "The River Fleet, one of London's lost rivers, still flows through a culvert beneath Farringdon and into the Thames."
   - id: tunnel
     label: Deep tunnel
+    depth: "12-26 m"
+    era: "1890-present"
     caption: "A deep tunnel. Quieter down here, with fewer meetings."
   - id: clay
     label: London Clay
+    depth: "26-40 m"
+    era: "Eocene (c. 50 Ma)"
     caption: "London Clay. Where the digging mostly stops, because it holds things up very well."
 finds:
   - id: ringpull
     stratum: paving
-    x: 22
-    y: 60
+    x: 24
+    y: 34
+    depth_m: 0.4
+    material: non-ferrous
     name: Ring pull
     caption: "A ring pull. Aluminium, and the detectorist's most reliable disappointment."
   - id: penny
     stratum: ducts
-    x: 68
-    y: 55
+    x: 72
+    y: 38
+    depth_m: 2.6
+    material: non-ferrous
     name: Pre-decimal penny
     caption: "A pre-decimal penny. Spent before the change was formally announced, and never reconciled."
+  - id: plumbbob
+    stratum: sewer
+    x: 76
+    y: 32
+    depth_m: 5.2
+    material: non-ferrous
+    name: Brass plumb bob
+    caption: "A surveyor's brass plumb bob. Dropped down a shaft to align the heading, then left to verify gravity."
   - id: roman
     stratum: sewer
-    x: 30
-    y: 62
+    x: 32
+    y: 34
+    depth_m: 6.4
+    material: relic
     name: Roman coin
     caption: "A Roman coin. Londinium presumably had a change process too."
   - id: pipe
     stratum: fleet
     x: 74
-    y: 58
+    y: 42
+    depth_m: 10.2
+    material: ceramic
     name: Clay pipe
     caption: "A clay pipe. Someone paused here, for reasons now lost to the record."
+  - id: bolt
+    stratum: tunnel
+    x: 66
+    y: 36
+    depth_m: 19.5
+    material: ferrous
+    name: Cast-iron ring bolt
+    caption: "A Victorian cast-iron tunnel ring bolt. Torqued to spec in 1898 and still holding its nerve."
   - id: usb
     stratum: clay
-    x: 45
-    y: 60
+    x: 56
+    y: 38
+    depth_m: 31.8
+    material: relic
     name: USB stick
     caption: "A USB stick labelled backup_final_v2_REAL. Not the real one."
+completion_title: "Trench signed off"
+completion_note: "All seven artefacts logged and bagged. The street has been reinstated to a standard slightly higher than we found it; please submit a ticket before digging again."
 final_line: "Anything deeper needs a change request."

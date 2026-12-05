@@ -4,3 +4,6 @@ pairs:
   - { left: "Jazz improvisation", right: "Incident response under pressure" }
   - { left: "Lost rivers", right: "Legacy infrastructure" }
   - { left: "Nordic design", right: "Removing what has not earned its place" }
+# Shown by the connections egg (static/js/eggs/connections.js) once every node has been pinned.
+completion_title: "Everything connects"
+completion_note: "Every node pinned and inspected. It all comes back to how complex systems fit together."
