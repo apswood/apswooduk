@@ -56,6 +56,7 @@
   (function(){var d=document.documentElement;d.classList.add('js');
   try{var t=localStorage.getItem('aw-theme');if(t==='light'||t==='dark')d.dataset.theme=t;
   if(awWinterOn(new Date(),localStorage.getItem('aw-season'),localStorage.getItem('aw-season-for')))d.dataset.season='winter';
+  if(localStorage.getItem('aw-snow-off')==='1')d.dataset.snowOff='1';
   if(localStorage.getItem('aw-eggs')==='1')delete d.dataset.serious}catch(e){}})();
   </script>
   <link rel="preload" href="/fonts/Railway-Semibold.woff2" as="font" type="font/woff2" crossorigin>

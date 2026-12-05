@@ -24,6 +24,7 @@
       seasonBtn.hidden = !inWinterWindow();
       seasonBtn.setAttribute('aria-pressed', isWinter() ? 'true' : 'false');
     }
+    if (snowHidden()) root.dataset.snowOff = '1'; else delete root.dataset.snowOff;
     if (snowBtn) {
       snowBtn.hidden = !isWinter() || !inWinterWindow();
       snowBtn.setAttribute('aria-pressed', snowHidden() ? 'true' : 'false');
@@ -44,6 +45,19 @@
   var snow = (function () {
     var c = null, ctx = null, flakes = [], raf = 0, last = 0, w = 0, h = 0, color = '#fff', rt = null, sraf = 0;
     var level = 0, base = 0, maxN = 0, lastAct = 0, haze = 0;
+    /* The drift: snow piles up along the bottom of the page. A column profile (16 px apart) with a fixed uneven shape
+       grows with a fill level that rises slowly, faster in heavier snow, up to a modest height; flakes that reach it
+       land in it and leave a small bump. The shape is rebuilt a few times a second, not per frame, and the fill level
+       is kept for the session. The footer reserves room for it, so it never covers footer text or links. */
+    var COL = 16, pileP = 0, pileMax = 0, cols = [], bumps = [], sparks = [], pilePath = null, pileGrad = null,
+      pileEdge = '', docH = 0, pileAt = 0, pileSaved = 0;
+    // The departure board's frame gathers snow too, a little ahead of the ground (CSS draws it from --dm-snow).
+    var boardEl = document.querySelector('[data-board]'), boardSnow = -1;
+    function setBoardSnow() {
+      if (!boardEl) return;
+      var v = Math.round(Math.min(1, 0.15 + pileP * 1.7) * 50) / 50;
+      if (v !== boardSnow) { boardSnow = v; boardEl.style.setProperty('--dm-snow', String(v)); }
+    }
     var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     function sy() { return window.scrollY || window.pageYOffset || 0; }
     function flake(y) {
@@ -58,6 +72,7 @@
       base = Math.round(Math.min(48, Math.max(12, (w * h) / 18000)));
       if (reduce.matches) { base = Math.round(base / 2); maxN = base; }
       else maxN = small ? 90 : 220;
+      pileInit();
       var top = sy();
       flakes = [];
       for (var i = 0; i < maxN; i++) {
@@ -73,7 +88,65 @@
       else if (f.y > top + h + 8) { f.y = top - Math.random() * 12; f.x = Math.random() * w; }
       if (f.x < -6) f.x = w + 6; else if (f.x > w + 6) f.x = -6;
     }
-    function draw() {
+    function readPile() { try { return parseFloat(sessionStorage.getItem('aw-snow-pile')) || 0; } catch (e) { return 0; } }
+    function savePile() { try { sessionStorage.setItem('aw-snow-pile', pileP.toFixed(3)); } catch (e) {} }
+    function pileInit() {
+      pileMax = w < 600 ? 36 : 60;
+      var n = Math.ceil(w / COL) + 2, raw = [];
+      for (var i = 0; i < n; i++) raw.push(Math.random());
+      cols = []; bumps = []; sparks = [];
+      for (var j = 0; j < n; j++) {
+        var a = raw[Math.max(0, j - 1)], b = raw[j], c2 = raw[Math.min(n - 1, j + 1)];
+        cols.push(0.62 + 0.38 * (a + 2 * b + c2) / 4);
+        bumps.push(0);
+      }
+      for (var k = 0; k < Math.round(w / 70); k++) sparks.push({ i: Math.floor(Math.random() * n), dx: Math.random() * COL, ph: Math.random() * 6.283 });
+      pileP = Math.max(readPile(), reduce.matches ? 0.5 : 0);
+      buildPile();
+      setBoardSnow();
+    }
+    function colH(i) { return Math.min(pileMax, pileP * pileMax * cols[i] + bumps[i]); }
+    function buildPile() {
+      docH = document.documentElement.scrollHeight;
+      var p = new Path2D(), n = cols.length;
+      p.moveTo(-COL, 0);
+      p.lineTo(-COL, -colH(0));
+      for (var i = 0; i < n - 1; i++) {
+        var x = i * COL, y = -colH(i), nx = (i + 1) * COL, ny = -colH(i + 1);
+        p.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
+      }
+      p.lineTo(w + COL, -colH(n - 1));
+      p.lineTo(w + COL, 0);
+      p.closePath();
+      pilePath = p;
+      pileGrad = ctx.createLinearGradient(0, -pileMax, 0, 0);
+      var cs = getComputedStyle(root);
+      pileGrad.addColorStop(0, cs.getPropertyValue('--pile-top').trim() || '#fff');
+      pileGrad.addColorStop(1, cs.getPropertyValue('--pile-bottom').trim() || '#dde');
+      pileEdge = cs.getPropertyValue('--pile-edge').trim() || 'rgba(0,0,0,.2)';
+    }
+    function drawPile(top, now) {
+      if (!pilePath || docH - top > h + 2) return;
+      ctx.save();
+      ctx.translate(0, docH - top);
+      ctx.fillStyle = pileGrad;
+      ctx.fill(pilePath);
+      ctx.strokeStyle = pileEdge;
+      ctx.lineWidth = 1;
+      ctx.stroke(pilePath);
+      // A few sparkles on the surface, twinkling in steps.
+      ctx.fillStyle = '#fff';
+      var step = Math.floor((now || 0) / 400);
+      for (var s2 = 0; s2 < sparks.length; s2++) {
+        var sp = sparks[s2], hh = colH(sp.i);
+        if (hh < 4) continue;
+        ctx.globalAlpha = 0.35 + 0.5 * Math.abs(Math.sin(sp.ph + step * 0.9));
+        ctx.fillRect(sp.i * COL + sp.dx, -hh + 2 + (s2 % 3), 1.4, 1.4);
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+    function draw(now) {
       var top = sy(), grow = 1 + 0.8 * level;
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = color;
@@ -93,6 +166,7 @@
         if (any) { ctx.globalAlpha = hi; ctx.fill(); }
       }
       ctx.globalAlpha = 1;
+      drawPile(top, now);
     }
     function target(now) {
       var idle = now - lastAct;
@@ -115,11 +189,33 @@
         // Straight down at the same gentle speed at every intensity: a blizzard means more and larger flakes, never
         // faster or sideways ones.
         f.y += f.vy * dt;
+        // Landing: a flake that reaches the drift joins it and starts again at the top of the view.
+        if (f.y > docH - pileMax - 2) {
+          var ci = Math.max(0, Math.min(cols.length - 1, Math.round(f.x / COL)));
+          if (f.y >= docH - colH(ci)) {
+            if (f.a > 0.5) {
+              bumps[ci] = Math.min(pileMax * 0.35, bumps[ci] + 0.35);
+              if (ci > 0) bumps[ci - 1] = Math.min(pileMax * 0.35, bumps[ci - 1] + 0.15);
+              if (ci < cols.length - 1) bumps[ci + 1] = Math.min(pileMax * 0.35, bumps[ci + 1] + 0.15);
+            }
+            f.y = sy() - Math.random() * 12;
+            f.x = Math.random() * w;
+          }
+        }
+      }
+      // The drift grows a few times a second: about four minutes to full in light snow, half a minute in a blizzard.
+      pileAt += ms;
+      if (pileAt >= 250) {
+        pileP = Math.min(1, pileP + (0.004 + 0.03 * level) * pileAt / 1000);
+        pileAt = 0;
+        buildPile();
+        setBoardSnow();
+        if (t - pileSaved > 2000) { pileSaved = t; savePile(); }
       }
       // Blizzard haze: a faint tint on the canvas element, updated in a few steps rather than every frame.
       var hz = level > 0.5 ? Math.round((level - 0.5) * 8) : 0;
       if (hz !== haze) { haze = hz; c.style.backgroundColor = hz ? color.replace(/[\d.]+\)$/, (hz * 0.015).toFixed(3) + ')') : ''; }
-      draw();
+      draw(t);
     }
     function play() { if (c && !raf && !reduce.matches && !document.hidden) { last = 0; raf = requestAnimationFrame(tick); } }
     function pause() { if (raf) cancelAnimationFrame(raf); raf = 0; }
@@ -128,12 +224,19 @@
     function onScroll() {
       lastAct = performance.now();
       if (!c || raf || sraf) return;
-      sraf = requestAnimationFrame(function () { sraf = 0; if (c && !raf) draw(); });
+      sraf = requestAnimationFrame(function () {
+        sraf = 0;
+        if (!c || raf) return;
+        // The page can grow after the snow starts (fonts, the board); keep the drift on the real bottom.
+        if (cols.length && document.documentElement.scrollHeight !== docH) buildPile();
+        draw(performance.now());
+      });
     }
     var ACT = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'];
     function recolor() {
       if (!c) return;
       color = getComputedStyle(root).getPropertyValue('--flake').trim() || '#fff';
+      if (cols.length) buildPile();
       if (!raf) draw();
     }
     function on() {
@@ -156,13 +259,14 @@
     }
     function off() {
       pause();
+      if (c) savePile();
       if (sraf) cancelAnimationFrame(sraf);
       sraf = 0;
       window.removeEventListener('scroll', onScroll);
       ACT.forEach(function (ev) { window.removeEventListener(ev, active); });
       if (c && c.parentNode) c.parentNode.removeChild(c);
       c = ctx = null;
-      flakes = [];
+      flakes = []; cols = []; bumps = []; sparks = []; pilePath = null;
       level = 0;
     }
     window.addEventListener('resize', function () {
@@ -492,6 +596,43 @@
   };
   AW.foundList = getFound;
   render();
+
+  /* Departure board sub-lines ("Calling at: ..."): never wrapped or spilled. One that is wider than its row scrolls
+     slowly across and back (CSS), as real boards do; with reduced motion it shows its start, then its end, without
+     sliding. Re-measured when the board resizes, when the egg script redraws the rows and when fonts load. */
+  (function () {
+    var board = document.querySelector('[data-board]');
+    if (!board) return;
+    var queued = 0;
+    function fit() {
+      queued = 0;
+      var subs = board.querySelectorAll('.dm-sub');
+      for (var i = 0; i < subs.length; i++) {
+        var sub = subs[i], tx = sub.firstElementChild;
+        if (!tx || !tx.classList.contains('dm-subtx')) {
+          if (!sub.textContent.trim()) continue;
+          tx = document.createElement('span');
+          tx.className = 'dm-subtx';
+          while (sub.firstChild) tx.appendChild(sub.firstChild);
+          sub.appendChild(tx);
+        }
+        sub.classList.remove('is-scroll');
+        var cs = getComputedStyle(sub);
+        var room = sub.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        var over = tx.getBoundingClientRect().width - room;
+        if (over <= 0.5) continue;
+        sub.style.setProperty('--dm-shift', -Math.ceil(over + 2) + 'px');
+        sub.style.setProperty('--dm-dur', Math.max(6, (over + 2) / 18 / 0.72).toFixed(1) + 's');
+        sub.classList.add('is-scroll');
+      }
+    }
+    function queue() { if (!queued) queued = requestAnimationFrame(fit); }
+    queue();
+    if (window.ResizeObserver) new ResizeObserver(queue).observe(board);
+    var rows = board.querySelector('[data-board-rows]');
+    if (rows && window.MutationObserver) new MutationObserver(queue).observe(rows, { childList: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
+  })();
 
   function idle(fn) { (window.requestIdleCallback || function (f) { setTimeout(f, 1200); })(fn); }
   function when(sel, name, boot) {
