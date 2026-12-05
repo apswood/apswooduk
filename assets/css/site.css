@@ -64,12 +64,21 @@ main{padding-top:clamp(24px,5vw,64px);padding-bottom:clamp(40px,8vw,100px);min-h
 @media(min-width:900px){.two{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.side{position:sticky;top:16px;align-self:start}}
 
 /* Departure board */
-.board-dm{position:relative;background:var(--board-bg);color:var(--board-ink);border-radius:6px;padding:14px 18px;margin:0 0 2rem;font-family:var(--head);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+/* Laid out like a UK station dot-matrix board: white labels on a black frame, amber rows on banded glass. */
+.board-dm{--dm-cols:3.3em minmax(0,1fr) 2.4em 5.4em;position:relative;background:#050505;color:var(--board-ink);border-radius:6px;padding:10px 12px 8px;margin:0 0 2rem;font-family:var(--head);font-weight:600;letter-spacing:.03em}
+.dm-head{display:grid;grid-template-columns:var(--dm-cols);gap:0 .6em;padding:0 8px 5px;color:#fff;font-size:.8rem;font-weight:600;letter-spacing:.02em}
+.dm-screen{position:relative;background:#0c0a08;border-radius:3px;padding:4px 0;--dm-bg:#000;--dm-grid:.5}
+.dm-stage{position:relative}
+.dm-rows{display:flex;flex-direction:column;gap:3px}
+.dm-row{display:grid;grid-template-columns:var(--dm-cols);gap:0 .6em;align-items:baseline;margin:0;max-width:none;padding:.28em 8px .2em;background:#1c160d;font-size:1rem;line-height:1.3}
+.dm-dest{overflow:hidden;white-space:nowrap;text-overflow:clip}
+.dm-plat,.dm-exp{text-align:right;white-space:nowrap}
+.dm-sub{grid-column:2/-1;min-height:1.3em;overflow:hidden;white-space:nowrap;font-size:.86em;padding-left:.6em}
+.dm-cont{grid-column:1/-1}
+.dm-title{margin:.45rem 2px 0;color:#fff;font-size:1.05rem;font-weight:600;letter-spacing:.02em}
+@media(max-width:520px){.board-dm{padding:8px 8px 6px;--dm-cols:2.9em minmax(0,1fr) 1.6em 4.6em}.dm-row{font-size:.84rem;padding:.26em 6px .18em}.dm-head{font-size:.68rem;padding:0 6px 4px}.dm-title{font-size:.95rem}}
 /* Dot-matrix grid shared by the departure board and the piano LCD: set --dm-bg to the panel colour, --dm-grid for strength. */
-.board-dm::after,.dm-matrix::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,transparent 0 1px,var(--dm-bg,var(--board-bg)) 1.4px) 0 0/3px 3px;opacity:var(--dm-grid,.35)}
-.dm-row{margin:0 0 .4rem;max-width:none;display:flex;gap:14px;flex-wrap:wrap}
-.dm-time{margin-left:auto}.dm-calling{font-size:.95rem;margin:0}
-.dm-next{margin:.65rem 0 0;padding-top:.55rem;border-top:1px solid color-mix(in srgb,var(--board-ink) 28%,transparent)}
+.dm-matrix::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,transparent 0 1px,var(--dm-bg,var(--board-bg)) 1.4px) 0 0/3px 3px;opacity:var(--dm-grid,.35)}
 
 /* Tags */
 .tag{display:inline-block;border:1px solid var(--muted);color:var(--ink);border-radius:4px;padding:0 .5em;font-size:.8rem;font-family:var(--head);font-weight:600;letter-spacing:.03em;vertical-align:.1em}
@@ -248,7 +257,7 @@ html:not(.js) [data-terminal],html:not(.js) .dig-wrap{display:none}
 .signal[data-aspect="green"] .lamp-g{fill:#34c759}
 .signal-cap{margin:6px 0 0;font-size:.95rem;color:var(--muted);min-height:3em}
 
-.dm-announce{margin:.5rem 0 0;font-size:.95rem;color:#fff}
+.dm-announce{margin:0;color:var(--board-ink)}
 .board-dm:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 
 /* Status, improvement plan, towel */

@@ -1,103 +1,110 @@
-/* Departure board egg, styled like a UK station board: a special announcement box shown on hover, focus or tap, live UK clock bottom left, "Page n of N" bottom right, click/key service advance, Solari split-flap cycling, announcements, and Web Audio chime.
-   Messages and services come from data/board.yaml (/board.json). Services the visitor calls up are saved in aw-board-progress,
-   and calling every one completes the timetable. */
+/* Departure board egg, laid out like a UK station dot-matrix board. The home page renders page 1 (layouts/index.html);
+   this script adds the later pages ("Continued........"), the footer with "Page n of N" and a live UK clock, a Special
+   Notices page shown on hover, keyboard focus or a tap, and a chime. The chime and Reset buttons sit in a strip below the
+   board, as real boards have no buttons. Services come from data/board.yaml (/board.json); the services a visitor has
+   seen are saved in aw-board-progress, and seeing every one completes the timetable. */
 (function () {
   'use strict';
   var AW = window.AW;
   var board = document.querySelector('[data-board]');
+  var rowsEl = board && board.querySelector('[data-board-rows]');
+  var stage = board && board.querySelector('.dm-stage');
+  var screen = board && board.querySelector('.dm-screen');
   var line = board && board.querySelector('.dm-announce');
-  var nextRow = board && board.querySelector('.dm-next');
-  var nextDest = nextRow && nextRow.querySelector('.dm-dest');
-  var nextTime = nextRow && nextRow.querySelector('.dm-time');
-  if (!board || !line) return;
+  if (!board || !rowsEl || !stage || !screen || !line) return;
 
-  var origDest = nextDest ? nextDest.textContent : '';
-  var origTime = nextTime ? nextTime.textContent : '';
+  var origRows = rowsEl.innerHTML;
   var origAriaLabel = board.getAttribute('aria-label') || 'Departure board';
-
   var STORAGE_KEY = 'aw-board-progress';
+  var ROWS = 3;
+  var NBSP = ' ';
+
+  function readRow(p) {
+    var get = function (sel) { var e = p.querySelector(sel); return e ? e.textContent.trim() : ''; };
+    return { time: get('.dm-t'), dest: get('.dm-dest'), plat: get('.dm-plat'), expected: get('.dm-exp'), sub: get('.dm-sub') };
+  }
+
+  // Page 1 as the template rendered it: the first row, then services until data/board.yaml arrives.
+  var rendered = Array.prototype.map.call(rowsEl.querySelectorAll('.dm-row'), readRow);
+  var firstRow = rendered[0] || { time: '', dest: '', plat: '', expected: '', sub: '' };
+  var services = rendered.slice(1);
+
   var data = null;
   var loadPromise = null;
   var msgs = [];
-  var services = [{ dest: origDest || 'Next Opportunity', time: origTime || 'To be announced' }];
   var seen = {};
   var completeShown = false;
 
-  var ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/:&-. ';
-
   var css =
-    '.board-dm.is-enhanced{cursor:pointer}' +
-    '.dm-foot{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:.7rem 0 0;padding-top:.55rem;border-top:1px solid color-mix(in srgb,var(--board-ink) 26%,transparent)}' +
-    '.dm-clock{font-variant-numeric:tabular-nums;font-size:1.25rem;font-weight:700;letter-spacing:.08em;color:var(--board-ink);line-height:1}' +
-    '.dm-page{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:.82rem;letter-spacing:.08em;white-space:nowrap}' +
-    '.dm-pips{display:flex;gap:4px}' +
-    '.dm-pip{width:5px;height:5px;border-radius:50%;border:1px solid color-mix(in srgb,var(--board-ink) 55%,transparent)}' +
+    '.board-dm.is-enhanced{cursor:pointer;margin-bottom:.6rem}' +
+    '.board-dm.is-enhanced .dm-announce[hidden]{display:block}' +
+    '.dm-foot{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:3px 0 0;padding:.2em 8px .15em;background:#1c160d;line-height:1.2}' +
+    '.dm-page{font-size:.92rem;white-space:nowrap}' +
+    '.dm-clock{font-size:1.55rem;font-variant-numeric:tabular-nums;letter-spacing:.05em;white-space:nowrap}' +
+    /* Special Notices: an amber page over the departure rows, the same size, so nothing moves when it swaps in.
+       It stays in the accessibility tree (opacity, not visibility) so screen readers keep the announcement. */
+    '.dm-notices{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35em;padding:0 12px;text-align:center;' +
+    'background:repeating-linear-gradient(180deg,#1c160d 0 calc(33.333% - 3px),#0c0a08 calc(33.333% - 3px) 33.333%);opacity:0;pointer-events:none;transition:opacity .2s ease}' +
+    '.dm-notices-title{margin:0;font-size:1.08rem;font-weight:600;letter-spacing:.04em}' +
+    '.dm-notices .dm-announce{max-width:30ch;font-size:.98rem;line-height:1.35}' +
+    '@media(hover:hover){.board-dm.is-enhanced:hover .dm-notices{opacity:1}}' +
+    '.board-dm.is-enhanced:focus-visible .dm-notices,.board-dm.is-notice-open .dm-notices{opacity:1}' +
+    '.board-dm.is-dep-forced .dm-notices{opacity:0}' +
+    '.dm-after{margin:0 0 2rem}' +
+    '.dm-ctrlbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
+    '.dm-called{display:inline-flex;align-items:center;gap:8px;margin-left:auto;font-size:.82rem;color:var(--muted)}' +
+    '.dm-pips{display:inline-flex;gap:4px}' +
+    '.dm-pip{width:7px;height:7px;border-radius:50%;border:1px solid currentColor}' +
     '.dm-pip.is-called{background:var(--board-ink);border-color:var(--board-ink)}' +
-    '.dm-ctrls{display:flex;gap:8px;margin:0 auto}' +
     '.dm-icon{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;color:#dcd7cb;cursor:pointer;border:1px solid #000;border-radius:6px;background:#17191b;box-shadow:0 1px 2px rgba(0,0,0,.45);transition:transform .08s ease,box-shadow .08s ease,background .08s ease}' +
     '.dm-icon svg{width:22px;height:22px;display:block}' +
     '.dm-icon:hover{background:#1e2124}' +
     '.dm-icon:active,.dm-icon[aria-pressed="true"]{transform:translateY(1px);background:#0b0c0d;box-shadow:inset 0 1px 3px rgba(0,0,0,.8)}' +
     '.dm-icon:focus-visible{outline:3px solid var(--focus);outline-offset:3px}' +
-    /* Special announcement: sits between the departures and the footer. Its space is always reserved so nothing moves;
-       it only shows on hover, keyboard focus or a tap. It stays in the accessibility tree (opacity, not visibility). */
-    '.dm-notice{position:relative;z-index:1;margin:.7rem 0 0;padding-top:.5rem;border-top:1px solid rgba(255,255,255,.55);color:#fff;text-align:left;opacity:0;transition:opacity .18s ease}' +
-    '@media(hover:hover){.board-dm.is-enhanced:hover .dm-notice{opacity:1}}' +
-    '.board-dm.is-enhanced:focus-visible .dm-notice,.board-dm.is-enhanced:has(:focus-visible) .dm-notice,.board-dm.is-notice-open .dm-notice{opacity:1}' +
-    '.dm-notice-lbl{display:block;margin:0 0 .2rem;font-size:.66rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#fff}' +
-    '.board-dm.is-enhanced .dm-announce{margin:0;min-height:calc(2 * 1.4em);font-family:var(--body,var(--head));font-size:.78rem;font-weight:600;line-height:1.4;letter-spacing:.01em;text-transform:none;color:#fff;text-align:left}' +
-    '.board-dm.is-enhanced .dm-announce[hidden]{display:block}' +
-    '.dm-done{position:relative;z-index:1;--accent:var(--board-ink);display:flex;align-items:center;gap:12px;margin:.7rem 0 0;padding:.6rem .7rem;border:1px solid color-mix(in srgb,var(--board-ink) 45%,transparent);border-radius:6px;background:rgba(255,176,0,.07)}' +
+    '.dm-done{display:flex;align-items:center;gap:12px;margin:.6rem 0 0;padding:.6rem .7rem;border:1px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:6px;background:var(--surface)}' +
     '.dm-done[hidden]{display:none}' +
     '.dm-done .awk-stamp{width:56px;height:56px;font-size:.54rem;border-width:2px}' +
     '.dm-done-text{flex:1;min-width:0}' +
-    '.dm-done-title{margin:0 0 2px;font-size:.82rem;letter-spacing:.08em;color:var(--board-ink)}' +
-    '.dm-done-note{margin:0;font-size:.74rem;letter-spacing:.03em;text-transform:none;font-weight:500;color:color-mix(in srgb,var(--board-ink) 80%,#fff);max-width:none}' +
-    '@media(max-width:520px){.dm-clock{font-size:1.1rem}.dm-page{font-size:.76rem}.dm-ctrls{gap:6px}.board-dm.is-enhanced .dm-announce{min-height:calc(3 * 1.4em);font-size:.75rem}}' +
-    '@media(prefers-reduced-motion:reduce){.dm-notice{transition:none}.dm-icon{transition:none}.dm-icon:active,.dm-icon[aria-pressed="true"]{transform:none}}' +
-    '.board-dm.is-flap .sf-wrap{display:inline-flex;flex-wrap:wrap;gap:2px;vertical-align:baseline}' +
-    '.board-dm.is-flap .sf-ch{position:relative;display:inline-block;min-width:.62em;text-align:center;padding:1px 2px;border-radius:2px;background:#1a1e22;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 1px rgba(0,0,0,.6);line-height:1.15}' +
-    '.board-dm.is-flap .sf-ch::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.55);pointer-events:none}' +
-    '.board-dm.is-flap .sf-ch.sf-sp{background:transparent;box-shadow:none;min-width:.35em}' +
-    '.board-dm.is-flap .sf-ch.sf-sp::after{display:none}' +
-    '.board-dm.is-flap .sf-ch.sf-flip{animation:sf-tick .11s ease-in-out}' +
-    '@media(prefers-reduced-motion:reduce){.board-dm.is-flap .sf-ch.sf-flip{animation:none}}' +
-    '@keyframes sf-tick{0%{transform:perspective(120px) rotateX(0deg)}50%{transform:perspective(120px) rotateX(-68deg);filter:brightness(.7)}100%{transform:perspective(120px) rotateX(0deg)}}';
+    '.dm-done-title{margin:0 0 2px;font-family:var(--head);font-weight:600;color:var(--ink)}' +
+    '.dm-done-note{margin:0;font-size:.88rem;color:var(--ink);max-width:none}' +
+    '@media(max-width:520px){.dm-page{font-size:.78rem}.dm-clock{font-size:1.25rem}.dm-notices-title{font-size:.92rem}.dm-notices .dm-announce{font-size:.84rem}}' +
+    '@media(prefers-reduced-motion:reduce){.dm-notices{transition:none}.dm-icon{transition:none}.dm-icon:active,.dm-icon[aria-pressed="true"]{transform:none}}';
 
   var styleEl = null;
   var footEl = null;
   var pageEl = null;
-  var pipsEl = null;
   var clockEl = null;
+  var noticesEl = null;
+  var afterEl = null;
+  var pipsEl = null;
+  var calledEl = null;
   var chimeBtn = null;
   var resetBtn = null;
   var doneEl = null;
   var liveEl = null;
-  var noticeEl = null;
-  var noticeTimer = null;
   var lineHome = null;
   var built = false;
 
   var active = false;
   var chimeOn = false;
   var n = 0;
-  var sIdx = 0;
+  var page = 0;
   var paused = false;
+  var lastTouch = 0;
 
   var every = null;
-  var flapEvery = null;
+  var pageEvery = null;
   var clockEvery = null;
-  var timers = [];
+  var noticeTimer = null;
+  var forceTimer = null;
 
   var audio = null;
   var masterGain = null;
-  var noiseBuffer = null;
 
   /* Audio comes from the shared egg kit: one context for every egg, with this egg's own level. */
   function ensureAudio() {
     if (!AW.audio.ensure()) return false;
     audio = AW.audio.ctx();
-    noiseBuffer = AW.audio.noise();
     if (!masterGain) masterGain = AW.audio.bus(0.24);
     return true;
   }
@@ -107,64 +114,30 @@
     AW.audio.run(fn);
   }
 
-  function scheduleFlapTickAt(at, gainScale) {
-    if (!audio || !masterGain || !noiseBuffer) return;
-    var src = audio.createBufferSource();
-    src.buffer = noiseBuffer;
-    var bp = audio.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(2100, at);
-    bp.Q.value = 2.0;
-    var ng = audio.createGain();
-    ng.gain.setValueAtTime(0.001, at);
-    ng.gain.linearRampToValueAtTime(0.24 * gainScale, at + 0.002);
-    ng.gain.exponentialRampToValueAtTime(0.001, at + 0.015);
-    src.connect(bp);
-    bp.connect(ng);
-    ng.connect(masterGain);
-    src.start(at);
-    src.stop(at + 0.02);
-  }
-
-  function playFlapBurst() {
-    if (!chimeOn || !audio || audio.state !== 'running') return;
-    var t = audio.currentTime;
-    var count = (AW && AW.reducedMotion && AW.reducedMotion()) ? 1 : 6;
-    for (var k = 0; k < count; k++) {
-      scheduleFlapTickAt(t + k * 0.052, k === count - 1 ? 1.15 : 0.75);
-    }
-  }
-
   function playConcourseChime() {
     if (!chimeOn) return;
     withAudio(function () {
       if (!chimeOn || !audio || !masterGain) return;
       var t = audio.currentTime + 0.01;
       /* Original 3-tone British concourse triad (G4 - B4 - D5) */
-      var tones = [392.0, 493.88, 587.33];
-      tones.forEach(function (hz, idx) {
+      [392.0, 493.88, 587.33].forEach(function (hz, idx) {
         var at = t + idx * 0.145;
         var osc = audio.createOscillator();
         var sh = audio.createOscillator();
         var g = audio.createGain();
         var sg = audio.createGain();
-
         osc.type = 'sine';
         osc.frequency.setValueAtTime(hz, at);
-
         sh.type = 'triangle';
         sh.frequency.setValueAtTime(hz * 2, at);
         sg.gain.setValueAtTime(0.12, at);
-
         g.gain.setValueAtTime(0.001, at);
         g.gain.linearRampToValueAtTime(0.46, at + 0.014);
         g.gain.exponentialRampToValueAtTime(0.001, at + 0.52);
-
         osc.connect(g);
         sh.connect(sg);
         sg.connect(g);
         g.connect(masterGain);
-
         osc.start(at);
         sh.start(at);
         osc.stop(at + 0.56);
@@ -176,13 +149,7 @@
   function formatUkTime() {
     var now = new Date();
     try {
-      return new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Europe/London',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false
-      }).format(now);
+      return new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(now);
     } catch (e) {
       return now.toTimeString().slice(0, 8);
     }
@@ -190,58 +157,6 @@
 
   function updateClock() {
     if (clockEl) clockEl.textContent = formatUkTime();
-  }
-
-  function clearFlapTimers() {
-    while (timers.length) clearTimeout(timers.pop());
-  }
-
-  function renderStatic(el, text) {
-    if (!el) return;
-    el.removeAttribute('aria-label');
-    el.textContent = text;
-  }
-
-  function flapTo(el, target) {
-    if (!el) return;
-    if (AW && AW.reducedMotion && AW.reducedMotion()) {
-      renderStatic(el, target);
-      return;
-    }
-    var upper = target.toUpperCase();
-    var prev = (el.getAttribute('aria-label') || el.textContent || '').toUpperCase();
-    el.setAttribute('aria-label', target);
-    el.textContent = '';
-    var wrap = document.createElement('span');
-    wrap.className = 'sf-wrap';
-    wrap.setAttribute('aria-hidden', 'true');
-    var spans = [];
-    for (var i = 0; i < upper.length; i++) {
-      var ch = document.createElement('span');
-      ch.className = 'sf-ch' + (upper[i] === ' ' ? ' sf-sp' : '');
-      ch.textContent = prev[i] && prev[i] !== ' ' ? prev[i] : (upper[i] === ' ' ? '\u00a0' : ALPHABET[(i * 7) % 26]);
-      wrap.appendChild(ch);
-      spans.push(ch);
-    }
-    el.appendChild(wrap);
-
-    spans.forEach(function (sp, idx) {
-      var goal = upper[idx];
-      if (goal === ' ') { sp.textContent = '\u00a0'; return; }
-      var steps = 3 + (idx % 4);
-      var baseDelay = idx * 35;
-      for (var k = 1; k <= steps; k++) {
-        (function (step, isLast) {
-          var id = setTimeout(function () {
-            sp.textContent = isLast ? goal : ALPHABET[Math.floor(Math.random() * (ALPHABET.length - 1))];
-            sp.classList.remove('sf-flip');
-            void sp.offsetWidth;
-            sp.classList.add('sf-flip');
-          }, baseDelay + step * 65);
-          timers.push(id);
-        })(k, k === steps);
-      }
-    });
   }
 
   function load() {
@@ -255,40 +170,89 @@
         .then(function (d) {
           data = d || {};
           msgs = (data.messages || []).slice();
+          var list = [];
           (data.services || []).forEach(function (s) {
-            if (s && s.dest) services.push({ dest: String(s.dest), time: String(s.time || '') });
+            if (s && s.dest) {
+              list.push({ time: String(s.time || ''), dest: String(s.dest), plat: String(s.plat || ''), expected: String(s.expected || ''), sub: String(s.sub || '') });
+            }
           });
+          if (list.length) services = list;
         });
     }
     return loadPromise;
   }
 
-  function serviceKey(s) { return s.dest + '|' + s.time; }
+  /* Pages: page 1 is the first row and two services; each later page is "Continued........" and two more. */
+  function pageCount() { return 1 + Math.ceil(Math.max(0, services.length - 2) / 2); }
+  function pageServices(p) { return p === 0 ? services.slice(0, 2) : services.slice(2 + (p - 1) * 2, 2 + p * 2); }
+
+  function cell(cls, text) {
+    var s = AW.el('span', cls);
+    s.textContent = text || NBSP;
+    return s;
+  }
+
+  function rowEl(r) {
+    var p = AW.el('p', 'dm-row');
+    p.appendChild(cell('dm-t', r.time));
+    p.appendChild(cell('dm-dest', r.dest));
+    p.appendChild(cell('dm-plat', r.plat));
+    p.appendChild(cell('dm-exp', r.expected));
+    p.appendChild(cell('dm-sub', r.sub));
+    return p;
+  }
+
+  function contRow() {
+    var p = AW.el('p', 'dm-row');
+    p.appendChild(cell('dm-cont', 'Continued........'));
+    p.appendChild(cell('dm-sub', ''));
+    return p;
+  }
+
+  // Every page has the same three rows, padded with blank ones, so the board never changes height.
+  function renderPage() {
+    rowsEl.textContent = '';
+    rowsEl.appendChild(page === 0 ? rowEl(firstRow) : contRow());
+    var list = pageServices(page);
+    for (var i = 0; i < ROWS - 1; i++) {
+      rowsEl.appendChild(rowEl(list[i] || { time: '', dest: '', plat: '', expected: '', sub: '' }));
+    }
+    if (pageEl) pageEl.textContent = 'Page ' + (page + 1) + ' of ' + pageCount();
+  }
+
+  function describePage() {
+    var parts = pageServices(page).map(function (s) {
+      return s.time + ' ' + s.dest + ', platform ' + s.plat + ', ' + (/^\d/.test(s.expected) ? 'expected ' : '') + s.expected + (s.sub ? ' (' + s.sub + ')' : '');
+    });
+    return 'Page ' + (page + 1) + ' of ' + pageCount() + '. ' + parts.join('. ') + '.';
+  }
+
+  function serviceKey(s) { return s.dest; }
 
   function seenCount() {
-    var n = 0;
-    services.forEach(function (s) { if (seen[serviceKey(s)]) n++; });
-    return n;
+    var c = 0;
+    services.forEach(function (s) { if (seen[serviceKey(s)]) c++; });
+    return c;
   }
 
-  function markSeen(idx) {
-    var k = serviceKey(services[idx]);
-    if (seen[k]) return false;
-    seen[k] = Date.now();
-    AW.saveJSON(STORAGE_KEY, { seen: seen });
-    return true;
+  function markPage(p) {
+    var isNew = false;
+    pageServices(p).forEach(function (s) {
+      var k = serviceKey(s);
+      if (!seen[k]) { seen[k] = Date.now(); isNew = true; }
+    });
+    if (isNew) AW.saveJSON(STORAGE_KEY, { seen: seen });
+    return isNew;
   }
 
-  /* Footer: "Page n of N" for the service on show, with one small pip per service that has been called. */
-  function updateServiceTag() {
+  function updateProgress() {
     var called = 'Called ' + seenCount() + ' of ' + services.length;
-    if (pageEl) pageEl.firstChild.textContent = 'Page ' + (sIdx + 1) + ' of ' + services.length;
+    if (calledEl) calledEl.firstChild.textContent = called;
     if (pipsEl) {
       pipsEl.textContent = '';
       services.forEach(function (sv) {
         pipsEl.appendChild(AW.el('span', 'dm-pip' + (seen[serviceKey(sv)] ? ' is-called' : '')));
       });
-      pipsEl.title = called;
     }
     if (resetBtn) resetBtn.title = 'Reset board progress (' + called.toLowerCase() + ')';
   }
@@ -322,22 +286,11 @@
     completeShown = done;
   }
 
-  function stepService(force, dir) {
-    if (!active || (!force && paused) || !nextDest || !nextTime) return;
-    clearFlapTimers();
-    sIdx = (sIdx + (dir || 1) + services.length) % services.length;
-    updateServiceTag();
-    flapTo(nextDest, services[sIdx].dest);
-    flapTo(nextTime, services[sIdx].time);
-    if (chimeOn) {
-      if (force) {
-        withAudio(function () {
-          playFlapBurst();
-        });
-      } else {
-        playFlapBurst();
-      }
-    }
+  function step(force, dir) {
+    if (!active || (!force && paused)) return;
+    var total = pageCount();
+    page = (page + (dir || 1) + total) % total;
+    renderPage();
   }
 
   function show() {
@@ -347,42 +300,61 @@
     if (AW && AW.found) AW.found('board');
   }
 
+  // After paging, the departures stay on show for a few seconds even while the board is hovered.
+  function forceDepartures() {
+    board.classList.add('is-dep-forced');
+    if (forceTimer) clearTimeout(forceTimer);
+    forceTimer = setTimeout(function () {
+      forceTimer = null;
+      board.classList.remove('is-dep-forced');
+    }, 6000);
+  }
+
+  function hideNotice() {
+    if (noticeTimer) clearTimeout(noticeTimer);
+    noticeTimer = null;
+    board.classList.remove('is-notice-open');
+  }
+
+  function showNoticeForTouch() {
+    board.classList.remove('is-dep-forced');
+    board.classList.add('is-notice-open');
+    show();
+    if (noticeTimer) clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(hideNotice, 6000);
+  }
+
   function advanceFromUser(dir) {
     if (!active || (AW && AW.serious && AW.serious())) return;
-    stepService(true, dir);
-    var isNew = markSeen(sIdx);
-    updateServiceTag();
-    show();
-    if (chimeOn) {
-      playConcourseChime();
-    }
-    var s = services[sIdx];
-    AW.announce(liveEl, 'Next service: ' + s.dest + ', ' + s.time + '. Called ' + seenCount() + ' of ' + services.length + '.');
+    hideNotice();
+    step(true, dir);
+    forceDepartures();
+    var isNew = markPage(page);
+    updateProgress();
+    if (chimeOn) playConcourseChime();
+    AW.found('board');
+    AW.announce(liveEl, describePage() + ' Called ' + seenCount() + ' of ' + services.length + '.');
     if (isNew) updateCompletion(true);
   }
 
   function onIn() { paused = true; show(); }
   function onOut() { paused = false; }
 
-  // Touch has no hover: a tap shows the special announcement for a few seconds, and a tap elsewhere hides it.
-  function hideNotice() {
-    if (noticeTimer) clearTimeout(noticeTimer);
-    noticeTimer = null;
-    board.classList.remove('is-notice-open');
-  }
   function onBoardPointer(e) {
-    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
-    board.classList.add('is-notice-open');
-    if (noticeTimer) clearTimeout(noticeTimer);
-    noticeTimer = setTimeout(hideNotice, 6000);
-  }
-  function onDocPointer(e) {
-    if (board.classList.contains('is-notice-open') && !board.contains(e.target)) hideNotice();
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') lastTouch = Date.now();
   }
 
-  function onBoardClick(e) {
-    if (e.target && e.target.closest && e.target.closest('.dm-icon')) return;
+  // Touch has no hover: the first tap shows Special Notices for a few seconds, the next tap pages the departures.
+  function onBoardClick() {
+    if (Date.now() - lastTouch < 900 && !board.classList.contains('is-notice-open')) {
+      showNoticeForTouch();
+      return;
+    }
     advanceFromUser(1);
+  }
+
+  function onDocPointer(e) {
+    if (board.classList.contains('is-notice-open') && !board.contains(e.target)) hideNotice();
   }
 
   function onBoardKeydown(e) {
@@ -396,25 +368,21 @@
     }
   }
 
-  function onChimeToggle(e) {
-    e.stopPropagation();
+  function onChimeToggle() {
     if (!active) return;
     chimeOn = !chimeOn;
     AW.setSound('board', chimeOn);
     setChimeButton();
-    if (chimeOn) {
-      playConcourseChime();
-    }
+    if (chimeOn) playConcourseChime();
   }
 
-  function onReset(e) {
-    e.stopPropagation();
+  function onReset() {
     if (!active) return;
     seen = {};
     AW.saveJSON(STORAGE_KEY, null);
-    markSeen(sIdx);
+    markPage(page);
     completeShown = false;
-    updateServiceTag();
+    updateProgress();
     updateCompletion(false);
     AW.announce(liveEl, 'Timetable reset. Called ' + seenCount() + ' of ' + services.length + '.');
   }
@@ -426,35 +394,45 @@
       document.head.appendChild(styleEl);
     }
 
+    // Footer inside the glass: "Page n of N" on the left, a larger clock on the right.
     footEl = AW.el('div', 'dm-foot');
-
-    clockEl = AW.el('span', 'dm-clock');
-    clockEl.setAttribute('data-board-clock', '');
-    clockEl.setAttribute('aria-hidden', 'true');
-
     pageEl = AW.el('span', 'dm-page');
-    pageEl.appendChild(document.createElement('span'));
-    pipsEl = AW.el('span', 'dm-pips');
-    pipsEl.setAttribute('aria-hidden', 'true');
-    pageEl.appendChild(pipsEl);
+    clockEl = AW.el('span', 'dm-clock');
+    clockEl.setAttribute('aria-hidden', 'true');
+    footEl.appendChild(pageEl);
+    footEl.appendChild(clockEl);
+    screen.appendChild(footEl);
 
-    var ctrls = AW.el('span', 'dm-ctrls');
+    // Special Notices page; the announcement line moves into it, and stop() puts it back.
+    lineHome = { parent: line.parentNode, next: line.nextSibling };
+    noticesEl = AW.el('div', 'dm-notices');
+    var title = AW.el('p', 'dm-notices-title');
+    title.textContent = (data && data.notice_title) || 'Special Notices';
+    noticesEl.appendChild(title);
+    noticesEl.appendChild(line);
+    stage.appendChild(noticesEl);
+
+    // Below the frame: chime and Reset, the called count with one pip per service, then the completion panel.
+    afterEl = AW.el('div', 'dm-after');
+    var bar = AW.el('div', 'dm-ctrlbar');
     chimeBtn = AW.el('button', 'dm-icon dm-chime');
     chimeBtn.type = 'button';
     chimeBtn.addEventListener('click', onChimeToggle);
     setChimeButton();
-
     resetBtn = AW.el('button', 'dm-icon dm-reset');
     resetBtn.type = 'button';
     resetBtn.innerHTML = icon('reset');
     resetBtn.setAttribute('aria-label', 'Reset board progress');
     resetBtn.addEventListener('click', onReset);
-    ctrls.appendChild(chimeBtn);
-    ctrls.appendChild(resetBtn);
-
-    footEl.appendChild(clockEl);
-    footEl.appendChild(ctrls);
-    footEl.appendChild(pageEl);
+    calledEl = AW.el('span', 'dm-called');
+    calledEl.appendChild(document.createTextNode(''));
+    pipsEl = AW.el('span', 'dm-pips');
+    pipsEl.setAttribute('aria-hidden', 'true');
+    calledEl.appendChild(pipsEl);
+    bar.appendChild(chimeBtn);
+    bar.appendChild(resetBtn);
+    bar.appendChild(calledEl);
+    afterEl.appendChild(bar);
 
     doneEl = AW.el('div', 'dm-done');
     doneEl.hidden = true;
@@ -467,22 +445,11 @@
     dt.appendChild(dh);
     dt.appendChild(dp);
     doneEl.appendChild(dt);
+    afterEl.appendChild(doneEl);
 
     liveEl = AW.liveRegion();
-
-    // The announcement line moves into the special announcement box; stop() puts it back where the page had it.
-    lineHome = { parent: line.parentNode, next: line.nextSibling };
-    noticeEl = AW.el('div', 'dm-notice');
-    var lbl = AW.el('span', 'dm-notice-lbl');
-    lbl.textContent = (data && data.notice_label) || 'Special announcement';
-    noticeEl.appendChild(lbl);
-    noticeEl.appendChild(line);
-
-    /* Order on the board: departures, the special announcement box, the clock and page footer, then the completion panel. */
-    board.appendChild(noticeEl);
-    board.appendChild(footEl);
-    board.appendChild(doneEl);
-    board.appendChild(liveEl);
+    afterEl.appendChild(liveEl);
+    board.parentNode.insertBefore(afterEl, board.nextSibling);
   }
 
   function begin() {
@@ -492,38 +459,32 @@
     seen = saved && saved.seen && typeof saved.seen === 'object' ? saved.seen : {};
 
     buildChrome();
-    markSeen(0);
+    page = 0;
+    renderPage();
+    markPage(0);
+    updateProgress();
     updateClock();
-    updateServiceTag();
     completeShown = services.length > 1 && seenCount() === services.length;
     updateCompletion(false);
     clockEvery = setInterval(updateClock, 1000);
 
     board.tabIndex = 0;
     board.classList.add('is-enhanced');
-    board.setAttribute('aria-label', 'Departure board. Click or press Enter for the next service, arrow keys to move between services.');
-
-    var reduced = !!(AW && AW.reducedMotion && AW.reducedMotion());
-    if (!reduced) board.classList.add('is-flap');
+    board.setAttribute('aria-label', 'Departure board. Click or press Enter for the next page, arrow keys to move between pages. Hover, focus or tap for special notices.');
     if (msgs.length) {
       line.textContent = msgs[0];
       line.hidden = false;
       n = 1;
     }
 
-    if (nextDest && nextTime) {
-      flapTo(nextDest, services[0].dest);
-      flapTo(nextTime, services[0].time);
-      flapEvery = setInterval(function () { stepService(false); }, 8500);
-    }
-
+    pageEvery = setInterval(function () { step(false, 1); }, 8500);
     board.addEventListener('mouseenter', onIn);
     board.addEventListener('mouseleave', onOut);
     board.addEventListener('focus', onIn);
     board.addEventListener('blur', onOut);
+    board.addEventListener('pointerdown', onBoardPointer);
     board.addEventListener('click', onBoardClick);
     board.addEventListener('keydown', onBoardKeydown);
-    board.addEventListener('pointerdown', onBoardPointer);
     document.addEventListener('pointerdown', onDocPointer);
     every = setInterval(function () { show(); }, 180000);
   }
@@ -534,7 +495,7 @@
     built = false;
     chimeOn = !!(AW.sound && AW.sound('board'));
     paused = false;
-    sIdx = 0;
+    page = 0;
     n = 0;
     load().then(begin);
   }
@@ -544,51 +505,39 @@
     built = false;
     chimeOn = false;
     paused = false;
-    sIdx = 0;
+    page = 0;
     n = 0;
-    clearInterval(every);
-    clearInterval(flapEvery);
-    clearInterval(clockEvery);
-    clearFlapTimers();
-    every = null;
-    flapEvery = null;
-    clockEvery = null;
+    [every, pageEvery, clockEvery].forEach(function (t) { if (t) clearInterval(t); });
+    every = pageEvery = clockEvery = null;
+    hideNotice();
+    if (forceTimer) clearTimeout(forceTimer);
+    forceTimer = null;
 
     board.removeEventListener('mouseenter', onIn);
     board.removeEventListener('mouseleave', onOut);
     board.removeEventListener('focus', onIn);
     board.removeEventListener('blur', onOut);
+    board.removeEventListener('pointerdown', onBoardPointer);
     board.removeEventListener('click', onBoardClick);
     board.removeEventListener('keydown', onBoardKeydown);
-    board.removeEventListener('pointerdown', onBoardPointer);
     document.removeEventListener('pointerdown', onDocPointer);
-    hideNotice();
-    if (chimeBtn) chimeBtn.removeEventListener('click', onChimeToggle);
-    if (resetBtn) resetBtn.removeEventListener('click', onReset);
 
-    if (lineHome && lineHome.parent) lineHome.parent.insertBefore(line, lineHome.next && lineHome.next.parentNode === lineHome.parent ? lineHome.next : null);
+    if (lineHome && lineHome.parent) {
+      lineHome.parent.insertBefore(line, lineHome.next && lineHome.next.parentNode === lineHome.parent ? lineHome.next : null);
+    }
     lineHome = null;
-    [noticeEl, footEl, doneEl, liveEl, styleEl].forEach(function (node) {
+    [noticesEl, footEl, afterEl, styleEl].forEach(function (node) {
       if (node && node.parentNode) node.parentNode.removeChild(node);
     });
-    noticeEl = null;
-    footEl = null;
-    pageEl = null;
-    pipsEl = null;
-    clockEl = null;
-    chimeBtn = null;
-    resetBtn = null;
-    doneEl = null;
-    liveEl = null;
-    styleEl = null;
+    noticesEl = footEl = afterEl = styleEl = null;
+    pageEl = clockEl = pipsEl = calledEl = chimeBtn = resetBtn = doneEl = liveEl = null;
 
+    rowsEl.innerHTML = origRows;
     line.hidden = true;
     line.textContent = '';
-    board.classList.remove('is-flap', 'is-enhanced');
+    board.classList.remove('is-enhanced', 'is-dep-forced', 'is-notice-open');
     board.removeAttribute('tabindex');
     board.setAttribute('aria-label', origAriaLabel);
-    renderStatic(nextDest, origDest);
-    renderStatic(nextTime, origTime);
 
     if (audio) AW.audio.suspend();
   }
