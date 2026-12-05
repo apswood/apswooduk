@@ -1,6 +1,6 @@
 # Easter egg upgrade: changes since the audit
 
-Uncommitted working notes. Everything here sits on top of Andrew's existing uncommitted edits; nothing was committed, staged or pushed.
+A record of the easter egg upgrade, landed in the "UI Polishes" commit.
 
 ## Shared kit
 
