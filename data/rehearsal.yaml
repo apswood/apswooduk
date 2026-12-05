@@ -49,3 +49,6 @@ details:
   pen: ["blue", "black", "green", "burgundy", "a pencil"]
   weather: ["dry", "drizzling", "bright but cold", "windy", "unremarkable"]
   chair: ["the low one", "the swivel one", "the wooden one", "slightly further away than expected", "the one that squeaks"]
+# Shown by the rehearsal egg (static/js/eggs/rehearsal.js) once every pen, weather and chair has been tried.
+completion_title: "That's a wrap"
+completion_note: "Every pen, every weather and every chair has been rehearsed. The interview itself has still not happened."

@@ -1,0 +1,17 @@
+# Content for the departure board egg (static/js/eggs/board.js), published as /board.json.
+# The first service shown is whatever the home page template renders in the next-service row.
+messages:
+  - "Please mind the gap between project delivery and live service."
+  - "Please keep your change requests with you at all times."
+  - "Undocumented workarounds are not valid for travel on this service."
+  - "This service is formed of calm runbooks and zero heroics."
+  - "Unattended servers left on the platform may be automated without notice."
+  - "Change freeze in force. Please check the signal before deploying on Friday."
+services:
+  - { dest: "Managed Services", time: "London / Hybrid" }
+  - { dest: "Service Delivery", time: "Boarding soon" }
+  - { dest: "Cloud & Resilience", time: "On time" }
+  - { dest: "Zero Heroics Express", time: "Platform 1" }
+  - { dest: "Change Freeze", time: "Friday 17:00" }
+completion_title: "Timetable complete"
+completion_note: "Every service called. The board has nothing left to announce, which is a first."

@@ -13,7 +13,7 @@ highlight: true
 publish: true
 ---
 
-Pantheon is a starter kit for building AI agents and skills for service governance, operational excellence and infrastructure hardening, aimed at IT operations teams and managed service providers. The code is public on [GitHub](https://github.com/apswood/pantheon-ai-kit).
+Pantheon is a starter kit for building AI agents and skills for service governance, operational excellence and infrastructure hardening, aimed at IT operations teams and managed service providers. The documentation lives at [pantheon.apswood.uk](https://pantheon.apswood.uk/) and the code is public on [GitHub](https://github.com/apswood/pantheon-ai-kit).
 
 It brings together patterns I have found useful in running live services. Five specialist agents cover infrastructure hardening audits across common firewall and server platforms, architecture review, service governance and coaching, secret scanning, and design interviews that push towards simpler solutions. Six skills cover everyday governance work such as ticket backlog reviews, workload governance, quality audits and stand-up digests. They draw on ITIL, NIST, NCSC and Cyber Essentials Plus guidance, and on the operational resilience outcomes expected in UK financial services.
 

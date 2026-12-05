@@ -90,7 +90,13 @@ export default {
     // onto https://www.apswood.uk so search and AI engines never split authority.
     if (ALIAS_HOSTS.has(url.hostname.toLowerCase()) && url.pathname !== "/robots.txt") {
       const target = new URL(url.pathname + url.search, CANONICAL_ORIGIN);
-      return Response.redirect(target.href, 301);
+      return new Response(null, {
+        status: 301,
+        headers: {
+          Location: target.href,
+          ...SECURITY_HEADERS,
+        },
+      });
     }
 
     if ((method === "GET" || method === "HEAD") && prefersMarkdown(request.headers.get("Accept"))) {
@@ -105,6 +111,7 @@ export default {
             if (!headers.has(k)) headers.set(k, v);
           }
           headers.set("Content-Type", "text/markdown; charset=utf-8");
+          headers.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
           appendVary(headers, "Accept");
 
           const canonicalPath = url.pathname.endsWith("/") || url.pathname === "/"

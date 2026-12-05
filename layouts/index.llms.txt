@@ -30,6 +30,11 @@ Markdown content negotiation: Any page URL on this site returns clean Markdown w
 - [Contact]({{ "contact/" | absURL }}): Open to permanent leadership roles in managed services, service delivery and technical operations, London or hybrid.
 - [Full LLM Dossier]({{ "llms-full.txt" | absURL }}): Single-file complete profile, role history and published case studies.
 
+## Tools
+
+- [Pantheon](https://pantheon.apswood.uk/): Open-source AI governance kit and documentation for IT operations and managed service teams.
+- [Ticket Fares](https://fares.apswood.uk/): UK rail fare comparison desk across the West Coast Main Line, East Coast Main Line and London zones 1 to 3.
+
 ## Case Studies
 {{ range $cases.ByWeight }}
 - [{{ .Title }}]({{ .Permalink }}): {{ .Params.attribution }}{{ with .Params.category }} ({{ . }}){{ end }}. {{ .Params.role_line }}

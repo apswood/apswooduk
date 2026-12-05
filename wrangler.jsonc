@@ -2,9 +2,15 @@
   // Cloudflare Workers Builds deploys the built Hugo site as static assets.
   "name": "apswooduk",
   "main": "worker/index.js",
-  "compatibility_date": "2026-10-01",
+  "compatibility_date": "2026-12-04",
   // Needed by `wrangler preview`, which Cloudflare runs for non-production branches. The block can be empty.
   "previews": {},
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

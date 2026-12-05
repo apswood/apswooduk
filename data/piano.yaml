@@ -1,0 +1,22 @@
+# Phrases for the keyboard egg (static/js/eggs/piano.js), published as /piano.json.
+# keys are the computer keys that play each note: a w s e d f t g y h u j k = C C# D D# E F F# G G# A A# B C.
+# notes are the labels shown in the hint. unlocks: tenor makes the Tenor Sax voice available.
+completion_title: "Session signed off"
+completion_note: "Every phrase played. The neighbours have been informed, and they have opinions."
+phrases:
+  - id: two-five-one
+    name: "ii-V-I in C"
+    keys: "s f h k j g d a"
+    notes: "D F A C B G E C"
+    unlocks: tenor
+    found_caption: "ii-V-I complete. Tenor Sax unlocked."
+  - id: blue-note
+    name: "Blue note lick"
+    keys: "a e d g h g"
+    notes: "C D# E G A G"
+    found_caption: "Blue note lick. That flat third did all the work."
+  - id: last-train
+    name: "Last train home"
+    keys: "k j h g f d s a"
+    notes: "C B A G F E D C"
+    found_caption: "Last train home. A whole octave, all the way down, on time."
