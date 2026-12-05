@@ -249,7 +249,7 @@
       svg.innerHTML = defs + '<g fill="none">' + wire + '</g>' + bulbs;
       return svg;
     }
-    /* Easter Egg mode only: hovering near a bulb, or tapping beside one, makes it brighten and swing. The string sits
+    /* Hovering near a bulb, or tapping beside one, makes it brighten and swing. The string sits
        behind the content, so nothing on it takes pointer events: document-level listeners hit-test the pointer
        against cached bulb boxes (page coordinates, refreshed on build and resize). Links and buttons keep every
        click, and a tap on an interactive element is ignored. Reduced motion brightens without the swing. */
@@ -273,7 +273,6 @@
       g.classList.add('is-poked');
       setTimeout(function () { g.classList.remove('is-poked'); }, 1400);
     }
-    function eggsOn() { return !isSerious(); }
     function hit(px, py, slack) {
       var best = null, bd = Infinity;
       for (var i = 0; i < boxes.length; i++) {
@@ -283,13 +282,13 @@
       return best;
     }
     function onMove(e) {
-      if (!el || !eggsOn() || e.pointerType === 'touch') return;
+      if (!el || e.pointerType === 'touch') return;
       mx = e.pageX; my = e.pageY;
       if (mq) return;
       mq = requestAnimationFrame(function () { mq = 0; if (my < 140) poke(hit(mx, my, 0)); });
     }
     function onDown(e) {
-      if (!el || !eggsOn() || e.pageY > 160) return;
+      if (!el || e.pageY > 160) return;
       if (e.target.closest && e.target.closest('a,button,summary,input,select,textarea,label,[role="button"],[tabindex]')) return;
       poke(hit(e.pageX, e.pageY, e.pointerType === 'mouse' ? 0 : 24));
     }
