@@ -21,4 +21,5 @@ hugo version
 bash scripts/test-publish-gate.sh
 bash scripts/prepublish-check.sh
 node --test scripts/test-worker.mjs
+node --test scripts/test-season.mjs
 hugo --minify --gc
