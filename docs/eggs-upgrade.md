@@ -101,6 +101,7 @@ None of it adds facts about Andrew.
 - "Timetable complete". "Every service called. The board has nothing left to announce, which is a first."
 - Restyled like a UK station board at Andrew's request: the on-screen hint is gone (the instruction stays in the board's screen-reader label). A live UK clock (HH:MM:SS) sits bottom left and "Page n of 6" bottom right, with one pip per called service. Announcements always sit last, in a white information box below a thin rule, with its height reserved so the layout never moves (only the completion panel comes after it). The chime and Reset are flat, dark monochrome buttons with drawn speaker and reset-arrow icons, set between the clock and the page count; the chime looks pressed in while it is on ("Chime on" or "Chime off", "Reset board progress").
 
+- Later: the white text is smaller and sits in a "Special announcement" box between the departures and the clock row. The box keeps its space but only shows on hover, keyboard focus, or a tap (hidden again after 6 seconds or a tap elsewhere). Screen readers still get it. New copy: "Special announcement".
 ### Signal
 - "Line clear". "Every aspect shown, from danger to clear. The route is set and the signaller can finally have that cup of tea."
 

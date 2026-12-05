@@ -1,4 +1,4 @@
-/* Departure board egg, styled like a UK station board: live UK clock bottom left, "Page n of N" bottom right, click/key service advance, Solari split-flap cycling, announcements, and Web Audio chime.
+/* Departure board egg, styled like a UK station board: a special announcement box shown on hover, focus or tap, live UK clock bottom left, "Page n of N" bottom right, click/key service advance, Solari split-flap cycling, announcements, and Web Audio chime.
    Messages and services come from data/board.yaml (/board.json). Services the visitor calls up are saved in aw-board-progress,
    and calling every one completes the timetable. */
 (function () {
@@ -39,7 +39,13 @@
     '.dm-icon:hover{background:#1e2124}' +
     '.dm-icon:active,.dm-icon[aria-pressed="true"]{transform:translateY(1px);background:#0b0c0d;box-shadow:inset 0 1px 3px rgba(0,0,0,.8)}' +
     '.dm-icon:focus-visible{outline:3px solid var(--focus);outline-offset:3px}' +
-    '.board-dm.is-enhanced .dm-announce{position:relative;z-index:1;margin:.7rem 0 0;padding-top:.6rem;border-top:1px solid rgba(255,255,255,.55);min-height:calc(2 * 1.45em + .6rem);font-family:var(--body,var(--head));font-size:.9rem;font-weight:600;line-height:1.45;letter-spacing:.01em;text-transform:none;color:#fff;text-align:left}' +
+    /* Special announcement: sits between the departures and the footer. Its space is always reserved so nothing moves;
+       it only shows on hover, keyboard focus or a tap. It stays in the accessibility tree (opacity, not visibility). */
+    '.dm-notice{position:relative;z-index:1;margin:.7rem 0 0;padding-top:.5rem;border-top:1px solid rgba(255,255,255,.55);color:#fff;text-align:left;opacity:0;transition:opacity .18s ease}' +
+    '@media(hover:hover){.board-dm.is-enhanced:hover .dm-notice{opacity:1}}' +
+    '.board-dm.is-enhanced:focus-visible .dm-notice,.board-dm.is-enhanced:has(:focus-visible) .dm-notice,.board-dm.is-notice-open .dm-notice{opacity:1}' +
+    '.dm-notice-lbl{display:block;margin:0 0 .2rem;font-size:.66rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#fff}' +
+    '.board-dm.is-enhanced .dm-announce{margin:0;min-height:calc(2 * 1.4em);font-family:var(--body,var(--head));font-size:.78rem;font-weight:600;line-height:1.4;letter-spacing:.01em;text-transform:none;color:#fff;text-align:left}' +
     '.board-dm.is-enhanced .dm-announce[hidden]{display:block}' +
     '.dm-done{position:relative;z-index:1;--accent:var(--board-ink);display:flex;align-items:center;gap:12px;margin:.7rem 0 0;padding:.6rem .7rem;border:1px solid color-mix(in srgb,var(--board-ink) 45%,transparent);border-radius:6px;background:rgba(255,176,0,.07)}' +
     '.dm-done[hidden]{display:none}' +
@@ -47,8 +53,8 @@
     '.dm-done-text{flex:1;min-width:0}' +
     '.dm-done-title{margin:0 0 2px;font-size:.82rem;letter-spacing:.08em;color:var(--board-ink)}' +
     '.dm-done-note{margin:0;font-size:.74rem;letter-spacing:.03em;text-transform:none;font-weight:500;color:color-mix(in srgb,var(--board-ink) 80%,#fff);max-width:none}' +
-    '@media(max-width:520px){.dm-clock{font-size:1.1rem}.dm-page{font-size:.76rem}.dm-ctrls{gap:6px}.board-dm.is-enhanced .dm-announce{min-height:calc(3 * 1.45em + .6rem);font-size:.86rem}}' +
-    '@media(prefers-reduced-motion:reduce){.dm-icon{transition:none}.dm-icon:active,.dm-icon[aria-pressed="true"]{transform:none}}' +
+    '@media(max-width:520px){.dm-clock{font-size:1.1rem}.dm-page{font-size:.76rem}.dm-ctrls{gap:6px}.board-dm.is-enhanced .dm-announce{min-height:calc(3 * 1.4em);font-size:.75rem}}' +
+    '@media(prefers-reduced-motion:reduce){.dm-notice{transition:none}.dm-icon{transition:none}.dm-icon:active,.dm-icon[aria-pressed="true"]{transform:none}}' +
     '.board-dm.is-flap .sf-wrap{display:inline-flex;flex-wrap:wrap;gap:2px;vertical-align:baseline}' +
     '.board-dm.is-flap .sf-ch{position:relative;display:inline-block;min-width:.62em;text-align:center;padding:1px 2px;border-radius:2px;background:#1a1e22;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 1px rgba(0,0,0,.6);line-height:1.15}' +
     '.board-dm.is-flap .sf-ch::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.55);pointer-events:none}' +
@@ -67,6 +73,9 @@
   var resetBtn = null;
   var doneEl = null;
   var liveEl = null;
+  var noticeEl = null;
+  var noticeTimer = null;
+  var lineHome = null;
   var built = false;
 
   var active = false;
@@ -355,6 +364,22 @@
   function onIn() { paused = true; show(); }
   function onOut() { paused = false; }
 
+  // Touch has no hover: a tap shows the special announcement for a few seconds, and a tap elsewhere hides it.
+  function hideNotice() {
+    if (noticeTimer) clearTimeout(noticeTimer);
+    noticeTimer = null;
+    board.classList.remove('is-notice-open');
+  }
+  function onBoardPointer(e) {
+    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+    board.classList.add('is-notice-open');
+    if (noticeTimer) clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(hideNotice, 6000);
+  }
+  function onDocPointer(e) {
+    if (board.classList.contains('is-notice-open') && !board.contains(e.target)) hideNotice();
+  }
+
   function onBoardClick(e) {
     if (e.target && e.target.closest && e.target.closest('.dm-icon')) return;
     advanceFromUser(1);
@@ -445,9 +470,17 @@
 
     liveEl = AW.liveRegion();
 
-    /* Order on the board: departures, the clock and page footer, the white information box, then the completion panel. */
+    // The announcement line moves into the special announcement box; stop() puts it back where the page had it.
+    lineHome = { parent: line.parentNode, next: line.nextSibling };
+    noticeEl = AW.el('div', 'dm-notice');
+    var lbl = AW.el('span', 'dm-notice-lbl');
+    lbl.textContent = (data && data.notice_label) || 'Special announcement';
+    noticeEl.appendChild(lbl);
+    noticeEl.appendChild(line);
+
+    /* Order on the board: departures, the special announcement box, the clock and page footer, then the completion panel. */
+    board.appendChild(noticeEl);
     board.appendChild(footEl);
-    board.appendChild(line);
     board.appendChild(doneEl);
     board.appendChild(liveEl);
   }
@@ -490,6 +523,8 @@
     board.addEventListener('blur', onOut);
     board.addEventListener('click', onBoardClick);
     board.addEventListener('keydown', onBoardKeydown);
+    board.addEventListener('pointerdown', onBoardPointer);
+    document.addEventListener('pointerdown', onDocPointer);
     every = setInterval(function () { show(); }, 180000);
   }
 
@@ -525,12 +560,18 @@
     board.removeEventListener('blur', onOut);
     board.removeEventListener('click', onBoardClick);
     board.removeEventListener('keydown', onBoardKeydown);
+    board.removeEventListener('pointerdown', onBoardPointer);
+    document.removeEventListener('pointerdown', onDocPointer);
+    hideNotice();
     if (chimeBtn) chimeBtn.removeEventListener('click', onChimeToggle);
     if (resetBtn) resetBtn.removeEventListener('click', onReset);
 
-    [footEl, doneEl, liveEl, styleEl].forEach(function (node) {
+    if (lineHome && lineHome.parent) lineHome.parent.insertBefore(line, lineHome.next && lineHome.next.parentNode === lineHome.parent ? lineHome.next : null);
+    lineHome = null;
+    [noticeEl, footEl, doneEl, liveEl, styleEl].forEach(function (node) {
       if (node && node.parentNode) node.parentNode.removeChild(node);
     });
+    noticeEl = null;
     footEl = null;
     pageEl = null;
     pipsEl = null;
