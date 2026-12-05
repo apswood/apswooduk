@@ -22,9 +22,11 @@ They replace Midsummer and Polar night while winter is on; the theme button stil
 
 - On chips, buttons, cards, the CV call-out and status rows: a thin icy gradient ring cut to the border with a mask, a
   soft white-and-blue glow from the box's own shadow (a little stronger in Aurora Borealis, bluer in Midwinter), small
-  white ice crystals growing in from the rim (clusters in two corners, a sparse fringe along the sides and bottom; pills
-  get a bottom fringe only, role cards only their two top corners) and a glint that runs along the rim every 9 s,
+  white ice crystals growing in from the rim (clusters in two corners, a sparse fringe along the sides and bottom; role
+  cards only on their two top corners) and a glint that runs along the rim every 9 s,
   staggered between neighbours. Only the edge changes; fills and text are untouched.
+- Buttons and chips get no crystals: clear ice instead, with a brighter glassy rim, a wet highlight along the top
+  edge, a cold blue tint at the bottom and the same glint.
 - Phones and touch screens get one softer glow and no glint. Reduced motion: no glint.
 
 ## Snow
