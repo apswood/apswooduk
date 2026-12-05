@@ -7,17 +7,18 @@ messages:
   - "This service is formed of calm runbooks and zero heroics."
   - "Unattended servers left on the platform may be automated without notice."
   - "Change freeze in force. Please check the signal before deploying on Friday."
-# The board is laid out like a UK station dot-matrix display: Time, Destination, Plat and Expected, with an optional
-# indented line under the destination. Page 1 shows the first row below and the first two services; later pages
-# start with "Continued........" and show two services each. Expected can be "On time", a time or "Cancelled".
-first: { time: "08:30", dest: "Technical Operations", plat: "1", expected: "On time" }
+# The board is laid out like a UK station dot-matrix display: a neutral '|' marker (no departure times), Destination,
+# Plat and Expected, with an optional indented line under the destination. Page 1 shows the first row below and the
+# first two services; later pages start with "Continued........" and show two services each.
+# Expected is "On time", "Delayed" or "Cancelled" only: no clock times.
+first: { dest: "Technical Operations", plat: "1", expected: "On time" }
 services:
-  - { time: "09:15", dest: "Next Opportunity", plat: "2", expected: "Delayed", sub: "Departure time to be announced" }
-  - { time: "09:42", dest: "Managed Services", plat: "3", expected: "On time", sub: "London / Hybrid" }
-  - { time: "10:05", dest: "Service Delivery", plat: "1", expected: "10:07", sub: "Boarding soon" }
-  - { time: "10:30", dest: "Cloud & Resilience", plat: "4", expected: "On time", sub: "Class 387" }
-  - { time: "11:12", dest: "Zero Heroics Express", plat: "1", expected: "On time" }
-  - { time: "17:00", dest: "Change Freeze", plat: "5", expected: "Cancelled", sub: "Due to a change freeze on Friday" }
+  - { dest: "Next Opportunity", plat: "2", expected: "Delayed", sub: "Departure time to be announced" }
+  - { dest: "Managed Services", plat: "3", expected: "On time", sub: "London / Hybrid" }
+  - { dest: "Service Delivery", plat: "1", expected: "On time", sub: "Boarding soon" }
+  - { dest: "Cloud & Resilience", plat: "4", expected: "On time", sub: "Class 319" }
+  - { dest: "Zero Heroics Express", plat: "1", expected: "On time" }
+  - { dest: "Change Freeze", plat: "5", expected: "Cancelled", sub: "Due to a change freeze on Friday" }
 notice_title: "Special Notices"
 completion_title: "Timetable complete"
 completion_note: "Every service called. The board has nothing left to announce, which is a first."
