@@ -444,3 +444,57 @@ a:hover{text-decoration-thickness:2px}
 @media(prefers-reduced-motion:no-preference){
   .btn,.chip{transition:background-color .2s,color .2s,border-color .2s,transform .15s var(--ease)}
 }
+
+/* Winter themes: Midwinter (light) and Aurora Borealis (dark), switched on by the tree button (data-season="winter").
+   The light/dark control then flips between the two. Snow is a canvas drawn by site.js; frost and the aurora are CSS only. */
+:root[data-season="winter"]{
+  --bg:#eef3f7;--surface:#dde8ef;--ink:#1d2830;--muted:#43515c;--accent:#1c5b82;--accent-ink:#ffffff;--focus:#9a3b00;--tube-bg:#f4f8fb;
+  --flake:rgba(118,158,192,.78);--snow-cap:#ffffff;--snow-shade:rgba(52,96,136,.28);--frost-o:.95;--frost-glaze:rgba(255,255,255,.42);
+  --aurora-o:0;--aurora-run:paused;
+}
+@media(prefers-color-scheme:dark){
+  :root[data-season="winter"]:not([data-theme="light"]){
+    --bg:#0b1016;--surface:#151e27;--ink:#e8eef2;--muted:#a7b5bf;--accent:#7fe0bf;--accent-ink:#06120d;--focus:#ffb070;--line-sixdegrees:#6c8dff;--line-carrenza:#ff6a62;
+    --tube-bg:#0B132B;--tube-ink:#F5F2EB;--tube-ring:#0B132B;--tube-ring-stroke:#F5F2EB;--tube-lbl:#152244;--tube-border:#243256;
+    --tube-sixdegrees:#3B82F6;--tube-carrenza:#EF4444;--tube-uea:#10B981;--tube-near:#60A5FA;--tube-pill-dark:#1E293B;--tube-pill-stroke:rgba(255,255,255,.28);
+    --tube-train:#1E3A8A;--tube-glow:#60A5FA;
+    --flake:rgba(236,244,252,.82);--snow-cap:#e6eef4;--snow-shade:rgba(0,0,0,.55);--frost-o:.26;--frost-glaze:rgba(255,255,255,.045);
+    --aurora-o:1;--aurora-run:running;
+  }
+}
+:root[data-season="winter"][data-theme="dark"]{
+  --bg:#0b1016;--surface:#151e27;--ink:#e8eef2;--muted:#a7b5bf;--accent:#7fe0bf;--accent-ink:#06120d;--focus:#ffb070;--line-sixdegrees:#6c8dff;--line-carrenza:#ff6a62;
+  --tube-bg:#0B132B;--tube-ink:#F5F2EB;--tube-ring:#0B132B;--tube-ring-stroke:#F5F2EB;--tube-lbl:#152244;--tube-border:#243256;
+  --tube-sixdegrees:#3B82F6;--tube-carrenza:#EF4444;--tube-uea:#10B981;--tube-near:#60A5FA;--tube-pill-dark:#1E293B;--tube-pill-stroke:rgba(255,255,255,.28);
+  --tube-train:#1E3A8A;--tube-glow:#60A5FA;
+  --flake:rgba(236,244,252,.82);--snow-cap:#e6eef4;--snow-shade:rgba(0,0,0,.55);--frost-o:.26;--frost-glaze:rgba(255,255,255,.045);
+  --aurora-o:1;--aurora-run:running;
+}
+.chip-icon{display:inline-flex;align-items:center;justify-content:center;padding:6px 10px}
+.chip-icon svg{width:18px;height:18px;display:block}
+.chip-icon[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.aw-snow{position:fixed;inset:0;width:100%;height:100%;z-index:30;pointer-events:none}
+/* Frost: a snow-capped lip on the top edge and ice crystals growing from two corners, behind the content. */
+:root[data-season="winter"] :is(.chip,.btn,.dcard,.rcard,.cv-cta,.comp){position:relative;isolation:isolate}
+:root[data-season="winter"] :is(.chip,.btn,.dcard,.rcard,.cv-cta,.comp)::before{content:"";position:absolute;left:10px;right:10px;top:-3px;height:9px;z-index:1;pointer-events:none;
+  border-radius:6px 6px 0 0;filter:drop-shadow(0 1px 1px var(--snow-shade));
+  background:radial-gradient(circle at 22% 58%,var(--snow-cap) 2.6px,transparent 3.2px),radial-gradient(circle at 61% 66%,var(--snow-cap) 3px,transparent 3.6px),radial-gradient(circle at 84% 52%,var(--snow-cap) 2.2px,transparent 2.8px),linear-gradient(var(--snow-cap),var(--snow-cap)) top/100% 5px no-repeat;border-top-left-radius:6px}
+:root[data-season="winter"] :is(.chip,.btn)::before{left:12px;right:12px;height:7px;top:-2px}
+:root[data-season="winter"] :is(.chip,.btn,.dcard,.rcard,.cv-cta,.comp)::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;opacity:var(--frost-o);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M0 0L46 30M14 9l-4 9M14 9l9-2M28 18l-5 10M28 18l12-3M38 25l-2 8M38 25h8M0 0L30 46M9 14l9-4M9 14l-2 9M18 28l10-5M18 28l-3 12M25 38l8-2M25 38v8M0 0l58 10M20 4l-3-4M20 4l2 5M36 6l3 5M36 6l-2-5M0 0l10 58M4 20L0 17M4 20l5 2M6 36l5 3M6 36l-5-2'/%3E%3C/svg%3E") top left/76px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round'%3E%3Cg transform='rotate(180 40 40)'%3E%3Cpath d='M0 0L46 30M14 9l-4 9M14 9l9-2M28 18l-5 10M28 18l12-3M38 25l-2 8M38 25h8M0 0L30 46M9 14l9-4M9 14l-2 9M18 28l10-5M18 28l-3 12M25 38l8-2M25 38v8M0 0l58 10M20 4l-3-4M20 4l2 5M36 6l3 5M36 6l-2-5M0 0l10 58M4 20L0 17M4 20l5 2M6 36l5 3M6 36l-5-2'/%3E%3C/g%3E%3C/svg%3E") bottom right/76px no-repeat,
+    linear-gradient(180deg,var(--frost-glaze),transparent 45%)}
+:root[data-season="winter"] :is(.chip,.btn)::after{background-size:26px,26px,auto}
+/* Aurora Borealis: slow polar lights along the top and faintly behind the page (transform and opacity only). */
+:root[data-season="winter"] body::before,:root[data-season="winter"] body::after{content:"";position:fixed;z-index:-1;pointer-events:none;opacity:var(--aurora-o);animation-play-state:var(--aurora-run);will-change:transform}
+:root[data-season="winter"] body::before{left:-25%;top:-12vh;width:150%;height:58vh;
+  background:radial-gradient(ellipse 34% 55% at 18% 38%,rgba(52,232,158,.42),transparent 70%),radial-gradient(ellipse 30% 46% at 46% 22%,rgba(38,198,218,.34),transparent 70%),radial-gradient(ellipse 28% 52% at 72% 40%,rgba(140,96,255,.32),transparent 70%),radial-gradient(ellipse 24% 40% at 92% 20%,rgba(52,232,158,.26),transparent 70%);
+  -webkit-mask-image:linear-gradient(#000 35%,transparent);mask-image:linear-gradient(#000 35%,transparent);animation:aw-aurora-a 34s ease-in-out infinite alternate}
+:root[data-season="winter"] body::after{left:-20%;top:20vh;width:140%;height:90vh;
+  background:radial-gradient(ellipse 40% 30% at 30% 40%,rgba(52,232,158,.09),transparent 70%),radial-gradient(ellipse 36% 28% at 70% 60%,rgba(140,96,255,.08),transparent 70%);
+  animation:aw-aurora-b 40s ease-in-out infinite alternate}
+:root[data-season="winter"] body{background:var(--bg)}
+@keyframes aw-aurora-a{from{transform:translate3d(-5%,0,0) scaleY(1)}50%{transform:translate3d(2%,1.5vh,0) scaleY(1.12)}to{transform:translate3d(5%,-1vh,0) scaleY(.95)}}
+@keyframes aw-aurora-b{from{transform:translate3d(4%,-2%,0)}to{transform:translate3d(-4%,3%,0)}}
+@media(prefers-reduced-motion:reduce){:root[data-season="winter"] body::before,:root[data-season="winter"] body::after{animation:none}}
+@media print{.aw-snow,#season-toggle{display:none!important}:root[data-season="winter"] body::before,:root[data-season="winter"] body::after,:root[data-season="winter"] :is(.chip,.btn,.dcard,.rcard,.cv-cta,.comp)::before,:root[data-season="winter"] :is(.chip,.btn,.dcard,.rcard,.cv-cta,.comp)::after{display:none!important}}

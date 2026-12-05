@@ -6,12 +6,105 @@
   function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
-  // Theme: system (no attribute) -> light -> dark -> system
+  // Theme: system (no attribute) -> light -> dark -> system. The tree button swaps the pair:
+  // Midsummer / Polar night normally, Midwinter / Aurora Borealis in winter (data-season="winter", saved as aw-season).
   var themeBtn = document.getElementById('theme-toggle');
+  var seasonBtn = document.getElementById('season-toggle');
   var labels = { '': 'Theme: system', light: 'Theme: Midsummer', dark: 'Theme: Polar night' };
+  var winterLabels = { '': 'Theme: system', light: 'Theme: Midwinter', dark: 'Theme: Aurora Borealis' };
+  function isWinter() { return root.dataset.season === 'winter'; }
   function showTheme() {
-    if (themeBtn) themeBtn.textContent = labels[root.dataset.theme || ''];
+    if (themeBtn) themeBtn.textContent = (isWinter() ? winterLabels : labels)[root.dataset.theme || ''];
+    if (seasonBtn) seasonBtn.setAttribute('aria-pressed', isWinter() ? 'true' : 'false');
+    snow.sync();
   }
+
+  /* Falling snow for the winter themes: one fixed canvas, sparse flakes, DPR capped at 1.5, fewer flakes on small
+     screens, paused while the tab is hidden. With reduced motion it draws a few still flakes and never animates. */
+  var snow = (function () {
+    var c = null, ctx = null, flakes = [], raf = 0, last = 0, w = 0, h = 0, color = '#fff', rt = null;
+    var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    function flake(anywhere) {
+      return { x: Math.random() * w, y: anywhere ? Math.random() * h : -6, r: 0.8 + Math.random() * 1.9,
+        vy: 0.22 + Math.random() * 0.5, vx: (Math.random() - 0.5) * 0.24, ph: Math.random() * 6.283 };
+    }
+    function size() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      w = window.innerWidth; h = window.innerHeight;
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = Math.round(Math.min(70, Math.max(16, (w * h) / 12000)));
+      if (reduce.matches) n = Math.round(n / 3);
+      flakes = [];
+      for (var i = 0; i < n; i++) flakes.push(flake(true));
+    }
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (var i = 0; i < flakes.length; i++) {
+        var f = flakes[i];
+        ctx.moveTo(f.x + f.r, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, 6.283);
+      }
+      ctx.fill();
+    }
+    function tick(t) {
+      raf = requestAnimationFrame(tick);
+      var dt = last ? Math.min(50, t - last) / 16.7 : 1;
+      last = t;
+      for (var i = 0; i < flakes.length; i++) {
+        var f = flakes[i];
+        f.ph += 0.012 * dt;
+        f.y += f.vy * dt;
+        f.x += (f.vx + Math.sin(f.ph) * 0.18) * dt;
+        if (f.y > h + 6) flakes[i] = flake(false);
+        else if (f.x < -6) f.x = w + 6;
+        else if (f.x > w + 6) f.x = -6;
+      }
+      draw();
+    }
+    function play() { if (c && !raf && !reduce.matches && !document.hidden) { last = 0; raf = requestAnimationFrame(tick); } }
+    function pause() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+    function recolor() {
+      if (!c) return;
+      color = getComputedStyle(root).getPropertyValue('--flake').trim() || '#fff';
+      if (!raf) draw();
+    }
+    function on() {
+      if (!c) {
+        c = document.createElement('canvas');
+        c.className = 'aw-snow';
+        c.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(c);
+        ctx = c.getContext('2d');
+        size();
+      }
+      recolor();
+      draw();
+      play();
+    }
+    function off() {
+      pause();
+      if (c && c.parentNode) c.parentNode.removeChild(c);
+      c = ctx = null;
+      flakes = [];
+    }
+    window.addEventListener('resize', function () {
+      if (!c) return;
+      clearTimeout(rt);
+      rt = setTimeout(function () { if (c) { size(); draw(); } }, 150);
+    });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); else play(); });
+    function onReduce() { if (c) { pause(); size(); draw(); play(); } }
+    if (reduce.addEventListener) reduce.addEventListener('change', onReduce);
+    if (window.matchMedia) {
+      var dark = window.matchMedia('(prefers-color-scheme: dark)');
+      if (dark.addEventListener) dark.addEventListener('change', recolor);
+    }
+    return { sync: function () { if (isWinter()) on(); else off(); } };
+  })();
+
   if (themeBtn) {
     themeBtn.addEventListener('click', function () {
       var cur = root.dataset.theme || '';
@@ -20,8 +113,15 @@
       else { delete root.dataset.theme; store('aw-theme', null); }
       showTheme();
     });
-    showTheme();
   }
+  if (seasonBtn) {
+    seasonBtn.addEventListener('click', function () {
+      if (isWinter()) { delete root.dataset.season; store('aw-season', null); }
+      else { root.dataset.season = 'winter'; store('aw-season', 'winter'); }
+      showTheme();
+    });
+  }
+  showTheme();
 
   // Easter Egg mode: off by default (data-serious="1"). Turning it on removes the serious flag and enables eggs and surprise elements.
   var sBtn = document.getElementById('egg-toggle');
