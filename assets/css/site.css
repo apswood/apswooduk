@@ -65,18 +65,28 @@ main{padding-top:clamp(24px,5vw,64px);padding-bottom:clamp(40px,8vw,100px);min-h
 
 /* Departure board */
 /* Laid out like a UK station dot-matrix board: white labels on a black frame, amber rows on banded glass. */
-.board-dm{--dm-cols:1em minmax(0,1fr) 2.4em 5.4em;position:relative;background:#050505;color:var(--board-ink);border-radius:6px;padding:10px 12px 8px;margin:0 0 2rem;font-family:var(--head);font-weight:600;letter-spacing:.03em}
-.dm-head{display:grid;grid-template-columns:var(--dm-cols);gap:0 .6em;padding:0 8px 5px;color:#fff;font-size:.8rem;font-weight:600;letter-spacing:.02em}
+/* The amber text is sized from the board's own width (container query units), so it is as large as the board allows
+   while every column still fits on one line: the columns are in em, so they grow with it. */
+.board-dm{--dm-cols:1em minmax(0,1fr) 2.4em 5.4em;--dm-fs:clamp(1rem,4.3cqi,1.35rem);container-type:inline-size;position:relative;background:#050505;color:var(--board-ink);border-radius:6px;padding:10px 12px 8px;margin:0 0 2rem;font-family:var(--head);font-weight:600;letter-spacing:.03em}
+.dm-head{display:grid;grid-template-columns:var(--dm-cols);gap:0 .6em;padding:0 8px 5px;color:#fff;font-size:calc(var(--dm-fs) * .8);font-weight:600;letter-spacing:.02em}
 .dm-screen{position:relative;background:#0c0a08;border-radius:3px;padding:4px 0;--dm-bg:#000;--dm-grid:.5}
 .dm-stage{position:relative}
 .dm-rows{display:flex;flex-direction:column;gap:3px}
-.dm-row{display:grid;grid-template-columns:var(--dm-cols);gap:0 .6em;align-items:baseline;margin:0;max-width:none;padding:.28em 8px .2em;background:#1c160d;font-size:1rem;line-height:1.3}
+.dm-row{display:grid;grid-template-columns:var(--dm-cols);gap:0 .6em;align-items:baseline;margin:0;max-width:none;padding:.28em 8px .2em;background:#1c160d;font-size:var(--dm-fs);line-height:1.3}
 .dm-dest{overflow:hidden;white-space:nowrap;text-overflow:clip}
 .dm-plat,.dm-exp{text-align:right;white-space:nowrap}
 .dm-sub{grid-column:2/-1;min-height:1.3em;overflow:hidden;white-space:nowrap;font-size:.86em;padding-left:.6em}
+/* A sub-line too long for the row ("Calling at: ...") scrolls slowly across and back, as on a real board, instead of
+   wrapping or spilling (site.js measures it). With reduced motion it does not slide: it shows the start, then the end,
+   each for four seconds, like the board changing page. */
+.dm-subtx{display:inline-block}
+.dm-sub.is-scroll .dm-subtx{animation:dm-scroll var(--dm-dur,10s) ease-in-out infinite alternate}
+@keyframes dm-scroll{0%,14%{transform:none}86%,100%{transform:translateX(var(--dm-shift,0))}}
+@keyframes dm-step{0%,49.9%{transform:none}50%,100%{transform:translateX(var(--dm-shift,0))}}
+@media(prefers-reduced-motion:reduce){.dm-sub.is-scroll .dm-subtx{animation:dm-step 8s step-end infinite}}
 .dm-cont{grid-column:1/-1}
 .dm-title{margin:.45rem 2px 0;color:#fff;font-size:1.05rem;font-weight:600;letter-spacing:.02em}
-@media(max-width:520px){.board-dm{padding:8px 8px 6px;--dm-cols:.8em minmax(0,1fr) 1.6em 4.6em}.dm-row{font-size:.84rem;padding:.26em 6px .18em}.dm-head{font-size:.68rem;padding:0 6px 4px}.dm-title{font-size:.95rem}}
+@media(max-width:520px){.board-dm{padding:8px 8px 6px;--dm-cols:.8em minmax(0,1fr) 2em 4.6em;--dm-fs:clamp(.84rem,4.7cqi,1.15rem)}.dm-row{padding:.26em 6px .18em}.dm-head{padding:0 6px 4px}.dm-title{font-size:.95rem}}
 /* Dot-matrix grid shared by the departure board and the piano LCD: set --dm-bg to the panel colour, --dm-grid for strength. */
 .dm-matrix::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,transparent 0 1px,var(--dm-bg,var(--board-bg)) 1.4px) 0 0/3px 3px;opacity:var(--dm-grid,.35)}
 
@@ -459,7 +469,7 @@ a:hover{text-decoration-thickness:2px}
    The light/dark control then flips between the two. Snow is a canvas drawn by site.js; frost and the aurora are CSS only. */
 :root[data-season="winter"]{
   --bg:#eef3f7;--surface:#dde8ef;--ink:#1d2830;--muted:#43515c;--accent:#1c5b82;--accent-ink:#ffffff;--focus:#9a3b00;--tube-bg:#f4f8fb;
-  --flake:rgba(118,158,192,.5);--snow-cap:#ffffff;--snow-shade:rgba(52,96,136,.28);--frost-o:.95;--frost-glaze:rgba(255,255,255,.42);
+  --flake:rgba(118,158,192,.5);--snow-cap:#ffffff;--snow-shade:rgba(52,96,136,.28);--frost-o:.95;--frost-glaze:rgba(255,255,255,.42);--pile-top:#ffffff;--pile-bottom:#d3e3ef;--pile-edge:rgba(52,96,136,.22);--board-snow-edge:rgba(52,96,136,.55);
   --aurora-o:0;--aurora-run:paused;
 }
 @media(prefers-color-scheme:dark){
@@ -468,7 +478,7 @@ a:hover{text-decoration-thickness:2px}
     --tube-bg:#0B132B;--tube-ink:#F5F2EB;--tube-ring:#0B132B;--tube-ring-stroke:#F5F2EB;--tube-lbl:#152244;--tube-border:#243256;
     --tube-sixdegrees:#3B82F6;--tube-carrenza:#EF4444;--tube-uea:#10B981;--tube-near:#60A5FA;--tube-pill-dark:#1E293B;--tube-pill-stroke:rgba(255,255,255,.28);
     --tube-train:#1E3A8A;--tube-glow:#60A5FA;
-    --flake:rgba(236,244,252,.5);--snow-cap:#e6eef4;--snow-shade:rgba(0,0,0,.55);--frost-o:.26;--frost-glaze:rgba(255,255,255,.045);
+    --flake:rgba(236,244,252,.5);--snow-cap:#e6eef4;--snow-shade:rgba(0,0,0,.55);--frost-o:.26;--frost-glaze:rgba(255,255,255,.045);--pile-top:#e4ebf0;--pile-bottom:#8d9eab;--pile-edge:rgba(255,255,255,.35);
     --aurora-o:1;--aurora-run:running;
   }
 }
@@ -477,7 +487,7 @@ a:hover{text-decoration-thickness:2px}
   --tube-bg:#0B132B;--tube-ink:#F5F2EB;--tube-ring:#0B132B;--tube-ring-stroke:#F5F2EB;--tube-lbl:#152244;--tube-border:#243256;
   --tube-sixdegrees:#3B82F6;--tube-carrenza:#EF4444;--tube-uea:#10B981;--tube-near:#60A5FA;--tube-pill-dark:#1E293B;--tube-pill-stroke:rgba(255,255,255,.28);
   --tube-train:#1E3A8A;--tube-glow:#60A5FA;
-  --flake:rgba(236,244,252,.5);--snow-cap:#e6eef4;--snow-shade:rgba(0,0,0,.55);--frost-o:.26;--frost-glaze:rgba(255,255,255,.045);
+  --flake:rgba(236,244,252,.5);--snow-cap:#e6eef4;--snow-shade:rgba(0,0,0,.55);--frost-o:.26;--frost-glaze:rgba(255,255,255,.045);--pile-top:#e4ebf0;--pile-bottom:#8d9eab;--pile-edge:rgba(255,255,255,.35);
   --aurora-o:1;--aurora-run:running;
 }
 .controls{flex-wrap:wrap;justify-content:flex-end}
@@ -511,6 +521,19 @@ a:hover{text-decoration-thickness:2px}
 @keyframes aw-aurora-a{from{transform:translate3d(-5%,0,0) scaleY(1)}50%{transform:translate3d(2%,1.5vh,0) scaleY(1.12)}to{transform:translate3d(5%,-1vh,0) scaleY(.95)}}
 @keyframes aw-aurora-b{from{transform:translate3d(4%,-2%,0)}to{transform:translate3d(-4%,3%,0)}}
 @media(prefers-reduced-motion:reduce){:root[data-season="winter"] body::before,:root[data-season="winter"] body::after{animation:none}}
+/* Hide Snow clears the snow caps and the corner ice too (the winter palette stays). While snow is on, the footer
+   keeps room at the bottom for the drift that piles up there (drawn on the snow canvas by site.js). */
+:root[data-snow-off] :is(.chip,.btn,.dcard,.rcard,.cv-cta,.comp)::before,:root[data-snow-off] :is(.chip,.btn,.dcard,.rcard,.cv-cta,.comp)::after{display:none}
+:root[data-season="winter"]:not([data-snow-off]) .foot{padding-bottom:calc(clamp(28px,5vw,48px) + 64px)}
+@media(max-width:600px){:root[data-season="winter"]:not([data-snow-off]) .foot{padding-bottom:calc(clamp(28px,5vw,48px) + 40px)}}
+/* Departure board snow: a cap settles on top of the black frame (above it, clear of the headers) and small drifts
+   gather in the two bottom corners, in the frame's own padding below the text. site.js grows --dm-snow with the page
+   drift, faster in heavier snow; it is a transform, so growing it costs no layout. */
+:root[data-season="winter"]:not([data-snow-off]) .board-dm::before,:root[data-season="winter"]:not([data-snow-off]) .board-dm::after{content:"";position:absolute;pointer-events:none;background:linear-gradient(var(--pile-top),var(--pile-bottom));transform:scaleY(var(--dm-snow,.15));transform-origin:50% 100%;transition:transform .9s linear}
+:root[data-season="winter"]:not([data-snow-off]) .board-dm::before{left:5px;right:5px;bottom:calc(100% - 3px);height:13px;filter:drop-shadow(0 -1px 0 var(--board-snow-edge,var(--pile-edge))) drop-shadow(0 0 1px var(--board-snow-edge,var(--pile-edge)));-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M0 20Q2 13 10 11Q22 4 38 8Q52 2 67 6Q83 3 98 7Q113 1 130 5Q146 2 160 7Q175 4 188 9Q198 12 200 20Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M0 20Q2 13 10 11Q22 4 38 8Q52 2 67 6Q83 3 98 7Q113 1 130 5Q146 2 160 7Q175 4 188 9Q198 12 200 20Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+:root[data-season="winter"]:not([data-snow-off]) .board-dm::after{left:12px;right:12px;bottom:1px;height:7px;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 10' preserveAspectRatio='none'%3E%3Cpath d='M0 10Q2 3 10 2Q20 1 30 5Q44 9 60 10Z'/%3E%3C/svg%3E") left bottom/56px 100% no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 10' preserveAspectRatio='none'%3E%3Cpath d='M60 10Q58 3 50 2Q40 1 30 5Q16 9 0 10Z'/%3E%3C/svg%3E") right bottom/56px 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 10' preserveAspectRatio='none'%3E%3Cpath d='M0 10Q2 3 10 2Q20 1 30 5Q44 9 60 10Z'/%3E%3C/svg%3E") left bottom/56px 100% no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 10' preserveAspectRatio='none'%3E%3Cpath d='M60 10Q58 3 50 2Q40 1 30 5Q16 9 0 10Z'/%3E%3C/svg%3E") right bottom/56px 100% no-repeat}
+@media(max-width:520px){:root[data-season="winter"]:not([data-snow-off]) .board-dm::before{height:10px}:root[data-season="winter"]:not([data-snow-off]) .board-dm::after{height:5px}}
+@media(prefers-reduced-motion:reduce){:root[data-season="winter"] .board-dm::before,:root[data-season="winter"] .board-dm::after{transition:none}}
 @media print{.aw-snow,#season-toggle{display:none!important}:root[data-season="winter"] body::before,:root[data-season="winter"] body::after,:root[data-season="winter"] :is(.chip,.btn,.dcard,.rcard,.cv-cta,.comp)::before,:root[data-season="winter"] :is(.chip,.btn,.dcard,.rcard,.cv-cta,.comp)::after{display:none!important}}
 /* Midwinter festoon lights (drawn by site.js), behind the content like the aurora. The header keeps a little top room
    so the bulbs themselves never sit under the nav text; only their soft halos reach behind it. */

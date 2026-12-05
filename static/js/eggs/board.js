@@ -39,13 +39,13 @@
     '.board-dm.is-enhanced{cursor:pointer;margin-bottom:.6rem}' +
     '.board-dm.is-enhanced .dm-announce[hidden]{display:block}' +
     '.dm-foot{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:3px 0 0;padding:.2em 8px .15em;background:#1c160d;line-height:1.2}' +
-    '.dm-page{font-size:.92rem;white-space:nowrap}' +
-    '.dm-clock{font-size:1.55rem;font-variant-numeric:tabular-nums;letter-spacing:.05em;white-space:nowrap}' +
+    '.dm-page{font-size:calc(var(--dm-fs,1rem) * .92);white-space:nowrap}' +
+    '.dm-clock{font-size:calc(var(--dm-fs,1rem) * 1.5);font-variant-numeric:tabular-nums;letter-spacing:.05em;white-space:nowrap}' +
     /* Special Notices: an amber page over the departure rows, the same size, so nothing moves when it swaps in.
        It stays in the accessibility tree (opacity, not visibility) so screen readers keep the announcement. */
     '.dm-notices{position:absolute;inset:0;display:flex;flex-direction:column;gap:3px;background:#0c0a08;opacity:0;pointer-events:none;transition:opacity .2s ease}' +
     /* One line of the notice per LED band, centred in it; the bands match the departure rows exactly. */
-    '.dm-nband{flex:1 1 0;min-height:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;padding:0 8px;background:#1c160d;font-size:1rem;line-height:1.3;white-space:nowrap;overflow:hidden}' +
+    '.dm-nband{flex:1 1 0;min-height:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;padding:0 8px;background:#1c160d;font-size:var(--dm-fs,1rem);line-height:1.3;white-space:nowrap;overflow:hidden}' +
     '.dm-notices .dm-announce{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}' +
     /* The "Special Notices" heading swaps in for the white column headers on the frame. */
     '.board-dm.is-enhanced .dm-head{position:relative}' +
@@ -73,7 +73,7 @@
     '.dm-done-text{flex:1;min-width:0}' +
     '.dm-done-title{margin:0 0 2px;font-family:var(--head);font-weight:600;color:var(--ink)}' +
     '.dm-done-note{margin:0;font-size:.88rem;color:var(--ink);max-width:none}' +
-    '@media(max-width:520px){.dm-page{font-size:.78rem}.dm-clock{font-size:1.25rem}.dm-nband{font-size:.84rem;padding:0 6px}}' +
+    '@media(max-width:520px){.dm-nband{padding:0 6px}}' +
     '@media(prefers-reduced-motion:reduce){.dm-notices,.dm-head-notice,.dm-head>span{transition:none}.dm-icon{transition:none}.dm-icon:active,.dm-icon[aria-pressed="true"]{transform:none}}';
 
   var styleEl = null;
