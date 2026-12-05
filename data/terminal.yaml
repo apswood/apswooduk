@@ -50,6 +50,8 @@ commands:
     out:
       - [{ text: "Pantheon     -> ", cls: amber }, { href: "https://pantheon.apswood.uk/", text: "https://pantheon.apswood.uk/" }, { text: " (AI governance kit and documentation)", cls: muted }]
   - { cmd: "dig", group: more, run: dig }
+  - { cmd: "piano", group: more, run: piano }
+  - { cmd: "piano --demo", group: more, run: pianodemo }
   - cmd: "play"
     group: more
     go: "/404.html"
