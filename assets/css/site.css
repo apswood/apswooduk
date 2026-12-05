@@ -1,5 +1,6 @@
 @font-face{font-family:Railway;src:url(/fonts/Railway.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:Railway;src:url(/fonts/Railway-Semibold.woff2) format("woff2");font-weight:600;font-display:swap}
+/* The semibold cut has blank % * + glyphs, so those three fall back to the regular cut. */
+@font-face{font-family:Railway;src:url(/fonts/Railway-Semibold.woff2) format("woff2");font-weight:600;font-display:swap;unicode-range:U+0000-0024,U+0026-0029,U+002C-FFFF}
 
 /* Midsummer (light) */
 :root{
