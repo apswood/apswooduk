@@ -17,6 +17,7 @@
     if (themeBtn) themeBtn.textContent = (isWinter() ? winterLabels : labels)[root.dataset.theme || ''];
     if (seasonBtn) seasonBtn.setAttribute('aria-pressed', isWinter() ? 'true' : 'false');
     snow.sync();
+    festoon.sync();
   }
 
   /* Falling snow for the winter themes: one fixed canvas, sparse flakes, DPR capped at 1.5, fewer flakes on small
@@ -100,9 +101,115 @@
     if (reduce.addEventListener) reduce.addEventListener('change', onReduce);
     if (window.matchMedia) {
       var dark = window.matchMedia('(prefers-color-scheme: dark)');
-      if (dark.addEventListener) dark.addEventListener('change', recolor);
+      if (dark.addEventListener) dark.addEventListener('change', function () { showTheme(); });
     }
     return { sync: function () { if (isWinter()) on(); else off(); } };
+  })();
+
+  /* Midwinter festoon: a string of faceted C9-style bulbs swagged along the top of the page, drawn as one SVG.
+     Halos breathe at different rates (stepped, so the string repaints rarely), one flickers now and then, and a hover or tap
+     brightens a bulb and gives it a small swing. Reduced motion keeps them lit and still. Midwinter only. */
+  var festoon = (function () {
+    var NS = 'http://www.w3.org/2000/svg';
+    var COLS = ['#e8322c', '#1f9a4a', '#2f6fe0', '#f3c623', '#f08a1c'];
+    var el = null, rt = null, ft = null, lastW = 0;
+    var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    var darkMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : { matches: false };
+    function wanted() {
+      if (!isWinter()) return false;
+      var t = root.dataset.theme;
+      return t === 'light' || (t !== 'dark' && !darkMq.matches);
+    }
+    function q(x0, y0, cx, cy, x1, y1, t) {
+      var u = 1 - t;
+      return { x: u * u * x0 + 2 * u * t * cx + t * t * x1, y: u * u * y0 + 2 * u * t * cy + t * t * y1,
+        a: Math.atan2(2 * u * (cy - y0) + 2 * t * (y1 - cy), 2 * u * (cx - x0) + 2 * t * (x1 - cx)) };
+    }
+    function build() {
+      var w = document.documentElement.clientWidth;
+      lastW = w;
+      var small = w < 600;
+      var swags = w < 600 ? 1 : w < 1000 ? 2 : w < 1500 ? 3 : 4;
+      var top = 3, sag = small ? 13 : 17, h = small ? 40 : 50, gap = small ? 38 : 46;
+      var span = w / swags;
+      var per = Math.max(3, Math.round(span / gap));
+      var defs = '<defs>' + COLS.map(function (c, i) {
+        return '<radialGradient id="fh' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".75"/><stop offset=".45" stop-color="' + c + '" stop-opacity=".28"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
+      }).join('') +
+        '<pattern id="ffacet" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0h3.2M0 0v3.2" stroke="#fff" stroke-opacity=".32" stroke-width=".6"/></pattern>' +
+        '<g id="fbulb"><rect x="-2.6" y="0" width="5.2" height="4.2" rx="1" fill="#1d3b22"/><rect x="-2.6" y="1.4" width="5.2" height=".7" fill="#2f5a35"/>' +
+        '<path d="M0 3.6c4.4 0 5.6 4.2 4.3 8.3C3.4 14.8 1.7 17.6 0 19.6c-1.7-2-3.4-4.8-4.3-7.7C-5.6 7.8-4.4 3.6 0 3.6z" fill="currentColor"/>' +
+        '<path d="M0 3.6c4.4 0 5.6 4.2 4.3 8.3C3.4 14.8 1.7 17.6 0 19.6c-1.7-2-3.4-4.8-4.3-7.7C-5.6 7.8-4.4 3.6 0 3.6z" fill="url(#ffacet)"/>' +
+        '<ellipse cx="-1.7" cy="8.6" rx="1.1" ry="2.6" fill="#fff" fill-opacity=".55" transform="rotate(14 -1.7 8.6)"/></g></defs>';
+      var wire = '', bulbs = '', k = 0;
+      for (var sI = 0; sI < swags; sI++) {
+        var x0 = sI * span, x1 = x0 + span, cx = (x0 + x1) / 2, cy = top + sag * 2;
+        var d = 'M' + x0.toFixed(1) + ' ' + top + 'Q' + cx.toFixed(1) + ' ' + cy + ' ' + x1.toFixed(1) + ' ' + top;
+        wire += '<path d="' + d + '" stroke="#2a2d27" stroke-width="2.2"/><path d="' + d + '" stroke="#575c50" stroke-width="1" stroke-dasharray="2.5 3"/>' +
+          '<path d="' + d + '" transform="translate(0 -1.3)" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="7 4 2 6 4 5"/>';
+        for (var b = 0; b < per; b++) {
+          var p = q(x0, top, cx, cy, x1, top, (b + 0.5) / per);
+          var c = k % COLS.length, dur = (2.6 + ((k * 7) % 11) * 0.21).toFixed(2), del = (-((k * 13) % 17) * 0.29).toFixed(2);
+          var sw = (3.4 + ((k * 5) % 7) * 0.35).toFixed(2);
+          bulbs += '<g class="fb" data-i="' + k + '" transform="translate(' + p.x.toFixed(1) + ' ' + (p.y + 0.6).toFixed(1) + ')">' +
+            '<g class="fb-swing" style="--sw:' + sw + 's;--sd:' + del + 's">' +
+            '<circle class="fb-halo" cx="0" cy="12" r="15" fill="url(#fh' + c + ')" style="--gd:' + dur + 's;--gl:' + del + 's"/>' +
+            '<use href="#fbulb" color="' + COLS[c] + '"/><rect class="fb-hit" x="-7" y="0" width="14" height="22" fill="transparent"/></g></g>';
+          k++;
+        }
+      }
+      var svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('class', 'aw-festoon');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('focusable', 'false');
+      svg.setAttribute('width', w);
+      svg.setAttribute('height', h);
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      svg.innerHTML = defs + '<g fill="none">' + wire + '</g>' + bulbs;
+      return svg;
+    }
+    function poke(g) {
+      if (!g || reduce.matches) return;
+      g.classList.remove('is-poked');
+      void g.getBoundingClientRect();
+      g.classList.add('is-poked');
+      setTimeout(function () { g.classList.remove('is-poked'); }, 1400);
+    }
+    function onPoke(e) { var g = e.target.closest && e.target.closest('.fb'); if (g) poke(g); }
+    function flicker() {
+      clearTimeout(ft);
+      if (!el || reduce.matches) return;
+      ft = setTimeout(function () {
+        if (el && !document.hidden) {
+          var all = el.querySelectorAll('.fb');
+          var g = all[Math.floor(Math.random() * all.length)];
+          if (g) { g.classList.add('is-flicker'); setTimeout(function () { g.classList.remove('is-flicker'); }, 900); }
+        }
+        flicker();
+      }, 7000 + Math.random() * 9000);
+    }
+    function on() {
+      if (el) return;
+      el = build();
+      el.addEventListener('pointerover', onPoke);
+      el.addEventListener('pointerdown', onPoke);
+      document.body.insertBefore(el, document.body.firstChild);
+      flicker();
+    }
+    function off() {
+      clearTimeout(ft);
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+      el = null;
+    }
+    window.addEventListener('resize', function () {
+      if (!el) return;
+      clearTimeout(rt);
+      rt = setTimeout(function () {
+        if (el && document.documentElement.clientWidth !== lastW) { off(); on(); }
+      }, 200);
+    });
+    if (reduce.addEventListener) reduce.addEventListener('change', function () { if (el) flicker(); });
+    return { sync: function () { if (wanted()) on(); else off(); } };
   })();
 
   if (themeBtn) {
