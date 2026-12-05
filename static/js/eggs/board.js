@@ -21,12 +21,12 @@
 
   function readRow(p) {
     var get = function (sel) { var e = p.querySelector(sel); return e ? e.textContent.trim() : ''; };
-    return { time: get('.dm-t'), dest: get('.dm-dest'), plat: get('.dm-plat'), expected: get('.dm-exp'), sub: get('.dm-sub') };
+    return { dest: get('.dm-dest'), plat: get('.dm-plat'), expected: get('.dm-exp'), sub: get('.dm-sub') };
   }
 
   // Page 1 as the template rendered it: the first row, then services until data/board.yaml arrives.
   var rendered = Array.prototype.map.call(rowsEl.querySelectorAll('.dm-row'), readRow);
-  var firstRow = rendered[0] || { time: '', dest: '', plat: '', expected: '', sub: '' };
+  var firstRow = rendered[0] || { dest: '', plat: '', expected: '', sub: '' };
   var services = rendered.slice(1);
 
   var data = null;
@@ -43,13 +43,19 @@
     '.dm-clock{font-size:1.55rem;font-variant-numeric:tabular-nums;letter-spacing:.05em;white-space:nowrap}' +
     /* Special Notices: an amber page over the departure rows, the same size, so nothing moves when it swaps in.
        It stays in the accessibility tree (opacity, not visibility) so screen readers keep the announcement. */
-    '.dm-notices{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35em;padding:0 12px;text-align:center;' +
-    'background:repeating-linear-gradient(180deg,#1c160d 0 calc(33.333% - 3px),#0c0a08 calc(33.333% - 3px) 33.333%);opacity:0;pointer-events:none;transition:opacity .2s ease}' +
-    '.dm-notices-title{margin:0;font-size:1.08rem;font-weight:600;letter-spacing:.04em}' +
-    '.dm-notices .dm-announce{max-width:30ch;font-size:.98rem;line-height:1.35}' +
-    '@media(hover:hover){.board-dm.is-enhanced:hover .dm-notices{opacity:1}}' +
-    '.board-dm.is-enhanced:focus-visible .dm-notices,.board-dm.is-notice-open .dm-notices{opacity:1}' +
-    '.board-dm.is-dep-forced .dm-notices{opacity:0}' +
+    '.dm-notices{position:absolute;inset:0;display:flex;flex-direction:column;gap:3px;background:#0c0a08;opacity:0;pointer-events:none;transition:opacity .2s ease}' +
+    /* One line of the notice per LED band, centred in it; the bands match the departure rows exactly. */
+    '.dm-nband{flex:1 1 0;min-height:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;padding:0 8px;background:#1c160d;font-size:1rem;line-height:1.3;white-space:nowrap;overflow:hidden}' +
+    '.dm-notices .dm-announce{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}' +
+    /* The "Special Notices" heading swaps in for the white column headers on the frame. */
+    '.board-dm.is-enhanced .dm-head{position:relative}' +
+    '.dm-head-notice{position:absolute;inset:0 0 5px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s ease}' +
+    '.dm-head>span:not(.dm-head-notice){transition:opacity .2s ease}' +
+    '@media(hover:hover){.board-dm.is-enhanced:hover .dm-notices,.board-dm.is-enhanced:hover .dm-head-notice{opacity:1}.board-dm.is-enhanced:hover .dm-head>span:not(.dm-head-notice){opacity:0}}' +
+    '.board-dm.is-enhanced:focus-visible .dm-notices,.board-dm.is-notice-open .dm-notices,.board-dm.is-enhanced:focus-visible .dm-head-notice,.board-dm.is-notice-open .dm-head-notice{opacity:1}' +
+    '.board-dm.is-enhanced:focus-visible .dm-head>span:not(.dm-head-notice),.board-dm.is-notice-open .dm-head>span:not(.dm-head-notice){opacity:0}' +
+    '.board-dm.is-dep-forced .dm-notices,.board-dm.is-dep-forced .dm-head-notice{opacity:0}' +
+    '.board-dm.is-dep-forced .dm-head>span:not(.dm-head-notice){opacity:1}' +
     '.dm-after{margin:0 0 2rem}' +
     '.dm-ctrlbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
     '.dm-called{display:inline-flex;align-items:center;gap:8px;margin-left:auto;font-size:.82rem;color:var(--muted)}' +
@@ -67,14 +73,16 @@
     '.dm-done-text{flex:1;min-width:0}' +
     '.dm-done-title{margin:0 0 2px;font-family:var(--head);font-weight:600;color:var(--ink)}' +
     '.dm-done-note{margin:0;font-size:.88rem;color:var(--ink);max-width:none}' +
-    '@media(max-width:520px){.dm-page{font-size:.78rem}.dm-clock{font-size:1.25rem}.dm-notices-title{font-size:.92rem}.dm-notices .dm-announce{font-size:.84rem}}' +
-    '@media(prefers-reduced-motion:reduce){.dm-notices{transition:none}.dm-icon{transition:none}.dm-icon:active,.dm-icon[aria-pressed="true"]{transform:none}}';
+    '@media(max-width:520px){.dm-page{font-size:.78rem}.dm-clock{font-size:1.25rem}.dm-nband{font-size:.84rem;padding:0 6px}}' +
+    '@media(prefers-reduced-motion:reduce){.dm-notices,.dm-head-notice,.dm-head>span{transition:none}.dm-icon{transition:none}.dm-icon:active,.dm-icon[aria-pressed="true"]{transform:none}}';
 
   var styleEl = null;
   var footEl = null;
   var pageEl = null;
   var clockEl = null;
   var noticesEl = null;
+  var bandEls = [];
+  var headNotice = null;
   var afterEl = null;
   var pipsEl = null;
   var calledEl = null;
@@ -173,7 +181,7 @@
           var list = [];
           (data.services || []).forEach(function (s) {
             if (s && s.dest) {
-              list.push({ time: String(s.time || ''), dest: String(s.dest), plat: String(s.plat || ''), expected: String(s.expected || ''), sub: String(s.sub || '') });
+              list.push({ dest: String(s.dest), plat: String(s.plat || ''), expected: String(s.expected || ''), sub: String(s.sub || '') });
             }
           });
           if (list.length) services = list;
@@ -194,7 +202,10 @@
 
   function rowEl(r) {
     var p = AW.el('p', 'dm-row');
-    p.appendChild(cell('dm-t', r.time));
+    // The first column is a neutral '|' marker, not a departure time.
+    var mark = cell('dm-t', r.dest ? '|' : '');
+    mark.setAttribute('aria-hidden', 'true');
+    p.appendChild(mark);
     p.appendChild(cell('dm-dest', r.dest));
     p.appendChild(cell('dm-plat', r.plat));
     p.appendChild(cell('dm-exp', r.expected));
@@ -215,14 +226,14 @@
     rowsEl.appendChild(page === 0 ? rowEl(firstRow) : contRow());
     var list = pageServices(page);
     for (var i = 0; i < ROWS - 1; i++) {
-      rowsEl.appendChild(rowEl(list[i] || { time: '', dest: '', plat: '', expected: '', sub: '' }));
+      rowsEl.appendChild(rowEl(list[i] || { dest: '', plat: '', expected: '', sub: '' }));
     }
     if (pageEl) pageEl.textContent = 'Page ' + (page + 1) + ' of ' + pageCount();
   }
 
   function describePage() {
     var parts = pageServices(page).map(function (s) {
-      return s.time + ' ' + s.dest + ', platform ' + s.plat + ', ' + (/^\d/.test(s.expected) ? 'expected ' : '') + s.expected + (s.sub ? ' (' + s.sub + ')' : '');
+      return s.dest + ', platform ' + s.plat + ', ' + s.expected + (s.sub ? ' (' + s.sub + ')' : '');
     });
     return 'Page ' + (page + 1) + ' of ' + pageCount() + '. ' + parts.join('. ') + '.';
   }
@@ -293,10 +304,30 @@
     renderPage();
   }
 
+  /* Split a notice into three lines of similar length, one per LED band, so no line wraps. */
+  function threeLines(text) {
+    var w = String(text).split(/\s+/).filter(Boolean);
+    var len = function (a, b) { return w.slice(a, b).join(' ').length; };
+    var best = null;
+    for (var i = 0; i <= w.length; i++) {
+      for (var j = i; j <= w.length; j++) {
+        var m = Math.max(len(0, i), len(i, j), len(j, w.length));
+        if (!best || m < best.m) best = { m: m, i: i, j: j };
+      }
+    }
+    return [w.slice(0, best.i).join(' '), w.slice(best.i, best.j).join(' '), w.slice(best.j).join(' ')];
+  }
+
+  function setNotice(text) {
+    line.textContent = text;
+    line.hidden = false;
+    var parts = threeLines(text);
+    bandEls.forEach(function (el, i) { el.textContent = parts[i] || NBSP; });
+  }
+
   function show() {
     if (!active || !msgs.length) return;
-    line.textContent = msgs[n++ % msgs.length];
-    line.hidden = false;
+    setNotice(msgs[n++ % msgs.length]);
     if (AW && AW.found) AW.found('board');
   }
 
@@ -406,11 +437,21 @@
     // Special Notices page; the announcement line moves into it, and stop() puts it back.
     lineHome = { parent: line.parentNode, next: line.nextSibling };
     noticesEl = AW.el('div', 'dm-notices');
-    var title = AW.el('p', 'dm-notices-title');
-    title.textContent = (data && data.notice_title) || 'Special Notices';
-    noticesEl.appendChild(title);
+    bandEls = [];
+    for (var b = 0; b < ROWS; b++) {
+      var band = AW.el('p', 'dm-nband');
+      band.setAttribute('aria-hidden', 'true');
+      bandEls.push(band);
+      noticesEl.appendChild(band);
+    }
     noticesEl.appendChild(line);
     stage.appendChild(noticesEl);
+    var head = board.querySelector('.dm-head');
+    if (head) {
+      headNotice = AW.el('span', 'dm-head-notice');
+      headNotice.textContent = (data && data.notice_title) || 'Special Notices';
+      head.appendChild(headNotice);
+    }
 
     // Below the frame: chime and Reset, the called count with one pip per service, then the completion panel.
     afterEl = AW.el('div', 'dm-after');
@@ -472,8 +513,7 @@
     board.classList.add('is-enhanced');
     board.setAttribute('aria-label', 'Departure board. Click or press Enter for the next page, arrow keys to move between pages. Hover, focus or tap for special notices.');
     if (msgs.length) {
-      line.textContent = msgs[0];
-      line.hidden = false;
+      setNotice(msgs[0]);
       n = 1;
     }
 
@@ -526,10 +566,11 @@
       lineHome.parent.insertBefore(line, lineHome.next && lineHome.next.parentNode === lineHome.parent ? lineHome.next : null);
     }
     lineHome = null;
-    [noticesEl, footEl, afterEl, styleEl].forEach(function (node) {
+    [noticesEl, footEl, afterEl, styleEl, headNotice].forEach(function (node) {
       if (node && node.parentNode) node.parentNode.removeChild(node);
     });
-    noticesEl = footEl = afterEl = styleEl = null;
+    noticesEl = footEl = afterEl = styleEl = headNotice = null;
+    bandEls = [];
     pageEl = clockEl = pipsEl = calledEl = chimeBtn = resetBtn = doneEl = liveEl = null;
 
     rowsEl.innerHTML = origRows;

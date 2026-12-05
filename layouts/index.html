@@ -11,13 +11,13 @@
     {{- $b := hugo.Data.board -}}
     {{- $f := $b.first -}}
     <div class="board-dm" role="group" aria-label="Departure board" data-board>
-      <div class="dm-head" aria-hidden="true"><span class="dm-t">Time</span><span class="dm-dest">Destination</span><span class="dm-plat">Plat</span><span class="dm-exp">Expected</span></div>
+      <div class="dm-head" aria-hidden="true"><span class="dm-t"></span><span class="dm-dest">Destination</span><span class="dm-plat">Plat</span><span class="dm-exp">Expected</span></div>
       <div class="dm-screen dm-matrix">
         <div class="dm-stage">
           <div class="dm-rows" data-board-rows>
-            <p class="dm-row" data-first><span class="dm-t">{{ $f.time }}</span><span class="dm-dest">{{ $f.dest }}</span><span class="dm-plat">{{ $f.plat }}</span><span class="dm-exp">{{ $f.expected }}</span><span class="dm-sub">Calling at: {{ delimit $p.calling_at ", " }}</span></p>
+            <p class="dm-row" data-first><span class="dm-t" aria-hidden="true">|</span><span class="dm-dest">{{ $f.dest }}</span><span class="dm-plat">{{ $f.plat }}</span><span class="dm-exp">{{ $f.expected }}</span><span class="dm-sub">Calling at: {{ delimit $p.calling_at ", " }}</span></p>
             {{- range first 2 $b.services }}
-            <p class="dm-row"><span class="dm-t">{{ .time }}</span><span class="dm-dest">{{ .dest }}</span><span class="dm-plat">{{ .plat }}</span><span class="dm-exp">{{ .expected }}</span><span class="dm-sub">{{ .sub | default " " }}</span></p>
+            <p class="dm-row"><span class="dm-t" aria-hidden="true">|</span><span class="dm-dest">{{ .dest }}</span><span class="dm-plat">{{ .plat }}</span><span class="dm-exp">{{ .expected }}</span><span class="dm-sub">{{ .sub | default " " }}</span></p>
             {{- end }}
           </div>
         </div>
