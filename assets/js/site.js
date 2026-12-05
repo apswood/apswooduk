@@ -13,40 +13,60 @@
   var labels = { '': 'Theme: system', light: 'Theme: Midsummer', dark: 'Theme: Polar night' };
   var winterLabels = { '': 'Theme: system', light: 'Theme: Midwinter', dark: 'Theme: Aurora Borealis' };
   function isWinter() { return root.dataset.season === 'winter'; }
+  var snowBtn = document.getElementById('snow-toggle');
+  function snowHidden() { return read('aw-snow-off') === '1'; }
   function showTheme() {
     if (themeBtn) themeBtn.textContent = (isWinter() ? winterLabels : labels)[root.dataset.theme || ''];
     if (seasonBtn) seasonBtn.setAttribute('aria-pressed', isWinter() ? 'true' : 'false');
+    if (snowBtn) {
+      snowBtn.hidden = !isWinter();
+      snowBtn.setAttribute('aria-pressed', snowHidden() ? 'true' : 'false');
+      snowBtn.lastChild.textContent = snowHidden() ? 'Show Snow' : 'Hide Snow';
+    }
     snow.sync();
     festoon.sync();
   }
 
-  /* Falling snow for the winter themes: one fixed canvas, sparse flakes, DPR capped at 1.5, fewer flakes on small
-     screens, paused while the tab is hidden. With reduced motion it draws a few still flakes and never animates. */
+  /* Falling snow for the winter themes. The snowfield belongs to the page, not the screen: flakes have page
+     coordinates, so they scroll up with the text. Only the visible part is drawn, on one viewport-sized canvas
+     (DPR capped at 1.5), with small, faint, sparse flakes and fewer on phones. It pauses while the tab is hidden,
+     stops entirely (no animation loop) when Hide Snow is pressed, and with reduced motion the flakes never fall. */
   var snow = (function () {
-    var c = null, ctx = null, flakes = [], raf = 0, last = 0, w = 0, h = 0, color = '#fff', rt = null;
+    var c = null, ctx = null, flakes = [], raf = 0, last = 0, w = 0, h = 0, color = '#fff', rt = null, sraf = 0;
     var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-    function flake(anywhere) {
-      return { x: Math.random() * w, y: anywhere ? Math.random() * h : -6, r: 0.8 + Math.random() * 1.9,
-        vy: 0.22 + Math.random() * 0.5, vx: (Math.random() - 0.5) * 0.24, ph: Math.random() * 6.283 };
+    function sy() { return window.scrollY || window.pageYOffset || 0; }
+    function flake(y) {
+      return { x: Math.random() * w, y: y, r: 0.5 + Math.random() * 1.1,
+        vy: 0.18 + Math.random() * 0.4, vx: (Math.random() - 0.5) * 0.2, ph: Math.random() * 6.283 };
     }
     function size() {
       var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       w = window.innerWidth; h = window.innerHeight;
       c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var n = Math.round(Math.min(70, Math.max(16, (w * h) / 12000)));
-      if (reduce.matches) n = Math.round(n / 3);
+      var n = Math.round(Math.min(48, Math.max(12, (w * h) / 18000)));
+      if (reduce.matches) n = Math.round(n / 2);
+      var top = sy();
       flakes = [];
-      for (var i = 0; i < n; i++) flakes.push(flake(true));
+      for (var i = 0; i < n; i++) flakes.push(flake(top + Math.random() * h));
+    }
+    // Keep the field filled around the visible band: a flake that leaves it (by falling or by scrolling) comes back
+    // at the other edge, so scrolling down brings new flakes up from below with the content.
+    function wrap(f, top) {
+      if (f.y < top - 8) { f.y = top + h + Math.random() * 12; f.x = Math.random() * w; }
+      else if (f.y > top + h + 8) { f.y = top - Math.random() * 12; f.x = Math.random() * w; }
+      if (f.x < -6) f.x = w + 6; else if (f.x > w + 6) f.x = -6;
     }
     function draw() {
+      var top = sy();
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = color;
       ctx.beginPath();
       for (var i = 0; i < flakes.length; i++) {
         var f = flakes[i];
-        ctx.moveTo(f.x + f.r, f.y);
-        ctx.arc(f.x, f.y, f.r, 0, 6.283);
+        wrap(f, top);
+        ctx.moveTo(f.x + f.r, f.y - top);
+        ctx.arc(f.x, f.y - top, f.r, 0, 6.283);
       }
       ctx.fill();
     }
@@ -58,15 +78,17 @@
         var f = flakes[i];
         f.ph += 0.012 * dt;
         f.y += f.vy * dt;
-        f.x += (f.vx + Math.sin(f.ph) * 0.18) * dt;
-        if (f.y > h + 6) flakes[i] = flake(false);
-        else if (f.x < -6) f.x = w + 6;
-        else if (f.x > w + 6) f.x = -6;
+        f.x += (f.vx + Math.sin(f.ph) * 0.15) * dt;
       }
       draw();
     }
     function play() { if (c && !raf && !reduce.matches && !document.hidden) { last = 0; raf = requestAnimationFrame(tick); } }
     function pause() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+    // While the loop runs it already redraws every frame; when still (reduced motion), redraw once per scroll frame.
+    function onScroll() {
+      if (!c || raf || sraf) return;
+      sraf = requestAnimationFrame(function () { sraf = 0; if (c && !raf) draw(); });
+    }
     function recolor() {
       if (!c) return;
       color = getComputedStyle(root).getPropertyValue('--flake').trim() || '#fff';
@@ -80,6 +102,7 @@
         document.body.appendChild(c);
         ctx = c.getContext('2d');
         size();
+        window.addEventListener('scroll', onScroll, { passive: true });
       }
       recolor();
       draw();
@@ -87,6 +110,9 @@
     }
     function off() {
       pause();
+      if (sraf) cancelAnimationFrame(sraf);
+      sraf = 0;
+      window.removeEventListener('scroll', onScroll);
       if (c && c.parentNode) c.parentNode.removeChild(c);
       c = ctx = null;
       flakes = [];
@@ -103,10 +129,14 @@
       var dark = window.matchMedia('(prefers-color-scheme: dark)');
       if (dark.addEventListener) dark.addEventListener('change', function () { showTheme(); });
     }
-    return { sync: function () { if (isWinter()) on(); else off(); } };
+    return {
+      sync: function () { if (isWinter() && !snowHidden()) on(); else off(); },
+      running: function () { return !!raf; }
+    };
   })();
 
   /* Midwinter festoon: a string of faceted C9-style bulbs swagged along the top of the page, drawn as one SVG.
+     It sits behind the page content, so the halos wash soft colour into the background under the text.
      Halos breathe at different rates (stepped, so the string repaints rarely), one flickers now and then, and a hover or tap
      brightens a bulb and gives it a small swing. Reduced motion keeps them lit and still. Midwinter only. */
   var festoon = (function () {
@@ -130,11 +160,11 @@
       lastW = w;
       var small = w < 600;
       var swags = w < 600 ? 1 : w < 1000 ? 2 : w < 1500 ? 3 : 4;
-      var top = 3, sag = small ? 13 : 17, h = small ? 40 : 50, gap = small ? 38 : 46;
+      var top = 3, sag = small ? 13 : 17, h = small ? 72 : 82, gap = small ? 38 : 46;
       var span = w / swags;
       var per = Math.max(3, Math.round(span / gap));
       var defs = '<defs>' + COLS.map(function (c, i) {
-        return '<radialGradient id="fh' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".75"/><stop offset=".45" stop-color="' + c + '" stop-opacity=".28"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
+        return '<radialGradient id="fh' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".34"/><stop offset=".4" stop-color="' + c + '" stop-opacity=".14"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
       }).join('') +
         '<pattern id="ffacet" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0h3.2M0 0v3.2" stroke="#fff" stroke-opacity=".32" stroke-width=".6"/></pattern>' +
         '<g id="fbulb"><rect x="-2.6" y="0" width="5.2" height="4.2" rx="1" fill="#1d3b22"/><rect x="-2.6" y="1.4" width="5.2" height=".7" fill="#2f5a35"/>' +
@@ -153,7 +183,7 @@
           var sw = (3.4 + ((k * 5) % 7) * 0.35).toFixed(2);
           bulbs += '<g class="fb" data-i="' + k + '" transform="translate(' + p.x.toFixed(1) + ' ' + (p.y + 0.6).toFixed(1) + ')">' +
             '<g class="fb-swing" style="--sw:' + sw + 's;--sd:' + del + 's">' +
-            '<circle class="fb-halo" cx="0" cy="12" r="15" fill="url(#fh' + c + ')" style="--gd:' + dur + 's;--gl:' + del + 's"/>' +
+            '<circle class="fb-halo" cx="0" cy="14" r="46" fill="url(#fh' + c + ')" style="--gd:' + dur + 's;--gl:' + del + 's"/>' +
             '<use href="#fbulb" color="' + COLS[c] + '"/><rect class="fb-hit" x="-7" y="0" width="14" height="22" fill="transparent"/></g></g>';
           k++;
         }
@@ -218,6 +248,12 @@
       var next = cur === '' ? 'light' : cur === 'light' ? 'dark' : '';
       if (next) { root.dataset.theme = next; store('aw-theme', next); }
       else { delete root.dataset.theme; store('aw-theme', null); }
+      showTheme();
+    });
+  }
+  if (snowBtn) {
+    snowBtn.addEventListener('click', function () {
+      store('aw-snow-off', snowHidden() ? null : '1');
       showTheme();
     });
   }

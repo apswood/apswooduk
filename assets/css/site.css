@@ -449,7 +449,7 @@ a:hover{text-decoration-thickness:2px}
    The light/dark control then flips between the two. Snow is a canvas drawn by site.js; frost and the aurora are CSS only. */
 :root[data-season="winter"]{
   --bg:#eef3f7;--surface:#dde8ef;--ink:#1d2830;--muted:#43515c;--accent:#1c5b82;--accent-ink:#ffffff;--focus:#9a3b00;--tube-bg:#f4f8fb;
-  --flake:rgba(118,158,192,.78);--snow-cap:#ffffff;--snow-shade:rgba(52,96,136,.28);--frost-o:.95;--frost-glaze:rgba(255,255,255,.42);
+  --flake:rgba(118,158,192,.5);--snow-cap:#ffffff;--snow-shade:rgba(52,96,136,.28);--frost-o:.95;--frost-glaze:rgba(255,255,255,.42);
   --aurora-o:0;--aurora-run:paused;
 }
 @media(prefers-color-scheme:dark){
@@ -458,7 +458,7 @@ a:hover{text-decoration-thickness:2px}
     --tube-bg:#0B132B;--tube-ink:#F5F2EB;--tube-ring:#0B132B;--tube-ring-stroke:#F5F2EB;--tube-lbl:#152244;--tube-border:#243256;
     --tube-sixdegrees:#3B82F6;--tube-carrenza:#EF4444;--tube-uea:#10B981;--tube-near:#60A5FA;--tube-pill-dark:#1E293B;--tube-pill-stroke:rgba(255,255,255,.28);
     --tube-train:#1E3A8A;--tube-glow:#60A5FA;
-    --flake:rgba(236,244,252,.82);--snow-cap:#e6eef4;--snow-shade:rgba(0,0,0,.55);--frost-o:.26;--frost-glaze:rgba(255,255,255,.045);
+    --flake:rgba(236,244,252,.5);--snow-cap:#e6eef4;--snow-shade:rgba(0,0,0,.55);--frost-o:.26;--frost-glaze:rgba(255,255,255,.045);
     --aurora-o:1;--aurora-run:running;
   }
 }
@@ -467,9 +467,13 @@ a:hover{text-decoration-thickness:2px}
   --tube-bg:#0B132B;--tube-ink:#F5F2EB;--tube-ring:#0B132B;--tube-ring-stroke:#F5F2EB;--tube-lbl:#152244;--tube-border:#243256;
   --tube-sixdegrees:#3B82F6;--tube-carrenza:#EF4444;--tube-uea:#10B981;--tube-near:#60A5FA;--tube-pill-dark:#1E293B;--tube-pill-stroke:rgba(255,255,255,.28);
   --tube-train:#1E3A8A;--tube-glow:#60A5FA;
-  --flake:rgba(236,244,252,.82);--snow-cap:#e6eef4;--snow-shade:rgba(0,0,0,.55);--frost-o:.26;--frost-glaze:rgba(255,255,255,.045);
+  --flake:rgba(236,244,252,.5);--snow-cap:#e6eef4;--snow-shade:rgba(0,0,0,.55);--frost-o:.26;--frost-glaze:rgba(255,255,255,.045);
   --aurora-o:1;--aurora-run:running;
 }
+.controls{flex-wrap:wrap;justify-content:flex-end}
+.chip-snow{display:inline-flex;align-items:center;gap:6px}
+.chip-snow svg{width:16px;height:16px;flex:none}
+.chip-snow[aria-pressed="true"]{opacity:.85}
 .chip-icon{display:inline-flex;align-items:center;justify-content:center;padding:6px 10px}
 .chip-icon svg{width:18px;height:18px;display:block}
 .chip-icon[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -498,12 +502,13 @@ a:hover{text-decoration-thickness:2px}
 @keyframes aw-aurora-b{from{transform:translate3d(4%,-2%,0)}to{transform:translate3d(-4%,3%,0)}}
 @media(prefers-reduced-motion:reduce){:root[data-season="winter"] body::before,:root[data-season="winter"] body::after{animation:none}}
 @media print{.aw-snow,#season-toggle{display:none!important}:root[data-season="winter"] body::before,:root[data-season="winter"] body::after,:root[data-season="winter"] :is(.chip,.btn,.dcard,.rcard,.cv-cta,.comp)::before,:root[data-season="winter"] :is(.chip,.btn,.dcard,.rcard,.cv-cta,.comp)::after{display:none!important}}
-/* Midwinter festoon lights (drawn by site.js). The header gains top room so the string never sits over the nav. */
+/* Midwinter festoon lights (drawn by site.js), behind the content like the aurora. The header keeps a little top room
+   so the bulbs themselves never sit under the nav text; only their soft halos reach behind it. */
 :root[data-season="winter"][data-theme="light"] .bar{padding-top:50px}
 @media(prefers-color-scheme:light){:root[data-season="winter"]:not([data-theme="dark"]) .bar{padding-top:50px}}
 @media(max-width:600px){:root[data-season="winter"][data-theme="light"] .bar{padding-top:38px}}
 @media(max-width:600px) and (prefers-color-scheme:light){:root[data-season="winter"]:not([data-theme="dark"]) .bar{padding-top:38px}}
-.aw-festoon{position:absolute;top:0;left:0;z-index:1;display:block;pointer-events:none;overflow:visible;will-change:transform}
+.aw-festoon{position:absolute;top:0;left:0;z-index:-1;display:block;pointer-events:none;overflow:visible;will-change:transform}
 .aw-festoon .fb-hit{pointer-events:auto}
 .aw-festoon .fb-swing{transform-origin:0 0}
 .aw-festoon .fb-halo{transform-box:fill-box;transform-origin:center;animation:aw-fest-glow var(--gd) steps(6,jump-none) var(--gl) infinite alternate}
