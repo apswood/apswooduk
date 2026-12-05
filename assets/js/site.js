@@ -6,9 +6,10 @@
   function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
-  // Theme: system (no attribute) -> light -> dark -> system. The tree button swaps the pair:
-  // Midsummer / Polar night normally, Midwinter / Aurora Borealis in winter (data-season="winter"). It is on by default from 1 December to 6 January; a tree-button choice is saved
-  // as aw-season ('winter' or 'off') with aw-season-for (the season it applies to).
+  // Theme: system (no attribute) -> light -> dark -> system. The tree button swaps the pair: Midsummer / Polar night
+  // normally, Midwinter / Aurora Borealis in winter (data-season="winter"). Winter is on by default from 1 December to
+  // 6 January; a tree-button choice is saved as aw-season ('winter' or 'off') with aw-season-for (the season it
+  // applies to). Hide Snow is saved as aw-snow-off and mirrored on the root as data-snow-off for the CSS.
   var themeBtn = document.getElementById('theme-toggle');
   var seasonBtn = document.getElementById('season-toggle');
   var labels = { '': 'Theme: system', light: 'Theme: Midsummer', dark: 'Theme: Polar night' };
@@ -27,7 +28,7 @@
     if (snowHidden()) root.dataset.snowOff = '1'; else delete root.dataset.snowOff;
     if (snowBtn) {
       snowBtn.hidden = !isWinter() || !inWinterWindow();
-      snowBtn.setAttribute('aria-pressed', snowHidden() ? 'true' : 'false');
+      // The label itself says what a press will do, so it carries no pressed state as well.
       snowBtn.lastChild.textContent = snowHidden() ? 'Show Snow' : 'Hide Snow';
     }
     snow.sync();
@@ -38,8 +39,7 @@
      coordinates, so they scroll up with the text, and only the visible part is drawn on one viewport-sized canvas.
      Intensity follows inactivity: subtle while someone is using the page, heavier after 0.5 s idle, a blizzard after
      3 s (more and larger flakes and a faint still haze, falling straight down at the same speed), and back down on the
-     next interaction. One intensity value eases
-     towards its target and every flake fades in or out as it joins or leaves, so nothing pops. Activity listeners
+     next interaction. One intensity value eases towards its target and every flake fades in or out as it joins or leaves, so nothing pops. Activity listeners
      only record a timestamp. Hide Snow and reduced motion override it all (no ramp, no animation loop), and the
      loop pauses while the tab is hidden. Flake counts are capped, lower on phones, and the canvas DPR is capped. */
   var snow = (function () {
@@ -272,7 +272,7 @@
     window.addEventListener('resize', function () {
       if (!c) return;
       clearTimeout(rt);
-      rt = setTimeout(function () { if (c) { size(); draw(); } }, 150);
+      rt = setTimeout(function () { if (c) { savePile(); size(); draw(); } }, 150);
     });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) pause();

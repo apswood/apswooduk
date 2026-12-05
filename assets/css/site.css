@@ -171,7 +171,7 @@ a.pill-h{text-decoration:none}a.pill-h:hover,.pill-link:hover .pill rect{filter:
 .themes .chip{padding:5px 12px;font-size:.85rem}
 .themes .chip:disabled{opacity:.4;cursor:default}
 .deck-track{list-style:none;margin:0;padding:0;display:grid;gap:16px}
-.is-deck .deck-track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding:6px 6px 14px;scrollbar-width:none;align-items:flex-start}
+.is-deck .deck-track{position:relative;display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding:6px 6px 14px;scrollbar-width:none;align-items:flex-start}
 .is-deck .cards.deck-track{align-items:stretch;gap:18px;padding:40px var(--m) 56px;margin:-32px calc(-1 * var(--m)) -48px;scroll-padding-inline:var(--m)}
 .is-deck .deck-track::-webkit-scrollbar{display:none}
 .is-deck .deck-track:focus-visible{outline:3px solid var(--focus);outline-offset:4px;border-radius:8px}
@@ -469,7 +469,7 @@ a:hover{text-decoration-thickness:2px}
    The light/dark control then flips between the two. Snow is a canvas drawn by site.js; frost and the aurora are CSS only. */
 :root[data-season="winter"]{
   --bg:#eef3f7;--surface:#dde8ef;--ink:#1d2830;--muted:#43515c;--accent:#1c5b82;--accent-ink:#ffffff;--focus:#9a3b00;--tube-bg:#f4f8fb;
-  --flake:rgba(118,158,192,.5);--snow-cap:#ffffff;--snow-shade:rgba(52,96,136,.28);--frost-o:.95;--frost-glaze:rgba(255,255,255,.42);--pile-top:#ffffff;--pile-bottom:#d3e3ef;--pile-edge:rgba(52,96,136,.22);--board-snow-edge:rgba(52,96,136,.55);
+  --flake:rgba(118,158,192,.5);--snow-cap:#ffffff;--snow-shade:rgba(52,96,136,.28);--frost-o:.95;--frost-glaze:rgba(255,255,255,.42);--pile-top:#ffffff;--pile-bottom:#c2d6e7;--pile-edge:rgba(52,96,136,.4);--board-snow-edge:rgba(52,96,136,.55);
   --aurora-o:0;--aurora-run:paused;
 }
 @media(prefers-color-scheme:dark){
@@ -493,7 +493,6 @@ a:hover{text-decoration-thickness:2px}
 .controls{flex-wrap:wrap;justify-content:flex-end}
 .chip-snow{display:inline-flex;align-items:center;gap:6px}
 .chip-snow svg{width:16px;height:16px;flex:none}
-.chip-snow[aria-pressed="true"]{opacity:.85}
 .chip-icon{display:inline-flex;align-items:center;justify-content:center;padding:6px 10px}
 .chip-icon svg{width:18px;height:18px;display:block}
 .chip-icon[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
