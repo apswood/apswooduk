@@ -7,19 +7,25 @@
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
   // Theme: system (no attribute) -> light -> dark -> system. The tree button swaps the pair:
-  // Midsummer / Polar night normally, Midwinter / Aurora Borealis in winter (data-season="winter", saved as aw-season).
+  // Midsummer / Polar night normally, Midwinter / Aurora Borealis in winter (data-season="winter"). It is on by default from 1 December to 6 January; a tree-button choice is saved
+  // as aw-season ('winter' or 'off') with aw-season-for (the season it applies to).
   var themeBtn = document.getElementById('theme-toggle');
   var seasonBtn = document.getElementById('season-toggle');
   var labels = { '': 'Theme: system', light: 'Theme: Midsummer', dark: 'Theme: Polar night' };
   var winterLabels = { '': 'Theme: system', light: 'Theme: Midwinter', dark: 'Theme: Aurora Borealis' };
   function isWinter() { return root.dataset.season === 'winter'; }
+  // The tree and Hide Snow buttons only exist from 1 December to 6 January (assets/js/season.js, inlined in the head).
+  function inWinterWindow() { return typeof awWinterButtons === 'function' ? awWinterButtons(new Date()) : false; }
   var snowBtn = document.getElementById('snow-toggle');
   function snowHidden() { return read('aw-snow-off') === '1'; }
   function showTheme() {
     if (themeBtn) themeBtn.textContent = (isWinter() ? winterLabels : labels)[root.dataset.theme || ''];
-    if (seasonBtn) seasonBtn.setAttribute('aria-pressed', isWinter() ? 'true' : 'false');
+    if (seasonBtn) {
+      seasonBtn.hidden = !inWinterWindow();
+      seasonBtn.setAttribute('aria-pressed', isWinter() ? 'true' : 'false');
+    }
     if (snowBtn) {
-      snowBtn.hidden = !isWinter();
+      snowBtn.hidden = !isWinter() || !inWinterWindow();
       snowBtn.setAttribute('aria-pressed', snowHidden() ? 'true' : 'false');
       snowBtn.lastChild.textContent = snowHidden() ? 'Show Snow' : 'Hide Snow';
     }
@@ -28,29 +34,39 @@
   }
 
   /* Falling snow for the winter themes. The snowfield belongs to the page, not the screen: flakes have page
-     coordinates, so they scroll up with the text. Only the visible part is drawn, on one viewport-sized canvas
-     (DPR capped at 1.5), with small, faint, sparse flakes and fewer on phones. It pauses while the tab is hidden,
-     stops entirely (no animation loop) when Hide Snow is pressed, and with reduced motion the flakes never fall. */
+     coordinates, so they scroll up with the text, and only the visible part is drawn on one viewport-sized canvas.
+     Intensity follows inactivity: subtle while someone is using the page, heavier after 0.5 s idle, a blizzard after
+     3 s (more and larger flakes and a faint still haze, falling straight down at the same speed), and back down on the
+     next interaction. One intensity value eases
+     towards its target and every flake fades in or out as it joins or leaves, so nothing pops. Activity listeners
+     only record a timestamp. Hide Snow and reduced motion override it all (no ramp, no animation loop), and the
+     loop pauses while the tab is hidden. Flake counts are capped, lower on phones, and the canvas DPR is capped. */
   var snow = (function () {
     var c = null, ctx = null, flakes = [], raf = 0, last = 0, w = 0, h = 0, color = '#fff', rt = null, sraf = 0;
+    var level = 0, base = 0, maxN = 0, lastAct = 0, haze = 0;
     var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     function sy() { return window.scrollY || window.pageYOffset || 0; }
     function flake(y) {
-      return { x: Math.random() * w, y: y, r: 0.5 + Math.random() * 1.1,
-        vy: 0.18 + Math.random() * 0.4, vx: (Math.random() - 0.5) * 0.2, ph: Math.random() * 6.283 };
+      return { x: Math.random() * w, y: y, r: 0.5 + Math.random() * 1.1, a: 0, vy: 0.22 + Math.random() * 0.3 };
     }
     function size() {
-      var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      var small = window.innerWidth < 600;
+      var dpr = Math.min(window.devicePixelRatio || 1, small ? 1.25 : 1.5);
       w = window.innerWidth; h = window.innerHeight;
       c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var n = Math.round(Math.min(48, Math.max(12, (w * h) / 18000)));
-      if (reduce.matches) n = Math.round(n / 2);
+      base = Math.round(Math.min(48, Math.max(12, (w * h) / 18000)));
+      if (reduce.matches) { base = Math.round(base / 2); maxN = base; }
+      else maxN = small ? 90 : 220;
       var top = sy();
       flakes = [];
-      for (var i = 0; i < n; i++) flakes.push(flake(top + Math.random() * h));
+      for (var i = 0; i < maxN; i++) {
+        var f = flake(top + Math.random() * h);
+        if (i < base) f.a = 1;
+        flakes.push(f);
+      }
     }
-    // Keep the field filled around the visible band: a flake that leaves it (by falling or by scrolling) comes back
+    // Keep the field filled around the visible band: a flake that leaves it (by falling, wind or scrolling) comes back
     // at the other edge, so scrolling down brings new flakes up from below with the content.
     function wrap(f, top) {
       if (f.y < top - 8) { f.y = top + h + Math.random() * 12; f.x = Math.random() * w; }
@@ -58,37 +74,63 @@
       if (f.x < -6) f.x = w + 6; else if (f.x > w + 6) f.x = -6;
     }
     function draw() {
-      var top = sy();
+      var top = sy(), grow = 1 + 0.8 * level;
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = color;
-      ctx.beginPath();
-      for (var i = 0; i < flakes.length; i++) {
-        var f = flakes[i];
-        wrap(f, top);
-        ctx.moveTo(f.x + f.r, f.y - top);
-        ctx.arc(f.x, f.y - top, f.r, 0, 6.283);
+      // Four alpha bands, one path each, so fading flakes cost no more than four fills.
+      for (var band = 1; band <= 4; band++) {
+        var lo = (band - 1) / 4, hi = band / 4, any = false;
+        ctx.beginPath();
+        for (var i = 0; i < flakes.length; i++) {
+          var f = flakes[i];
+          if (f.a <= lo || f.a > hi) continue;
+          wrap(f, top);
+          var r = f.r * grow;
+          ctx.moveTo(f.x + r, f.y - top);
+          ctx.arc(f.x, f.y - top, r, 0, 6.283);
+          any = true;
+        }
+        if (any) { ctx.globalAlpha = hi; ctx.fill(); }
       }
-      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    function target(now) {
+      var idle = now - lastAct;
+      return idle > 3000 ? 1 : idle > 500 ? 0.45 : 0;
     }
     function tick(t) {
       raf = requestAnimationFrame(tick);
-      var dt = last ? Math.min(50, t - last) / 16.7 : 1;
+      var ms = last ? Math.min(50, t - last) : 16.7, dt = ms / 16.7;
       last = t;
+      var goal = target(t);
+      // Exponential approach: about 1.5 s up to heavy, 2 to 3 s on to a blizzard, under a second back down.
+      var tc = goal < level ? 300 : goal > 0.5 ? 900 : 500;
+      level += (goal - level) * (1 - Math.exp(-ms / tc));
+      var count = base + (maxN - base) * level;
+      var fade = ms / 600;
       for (var i = 0; i < flakes.length; i++) {
         var f = flakes[i];
-        f.ph += 0.012 * dt;
+        var want = i < count ? 1 : 0;
+        if (f.a < want) f.a = Math.min(1, f.a + fade); else if (f.a > want) f.a = Math.max(0, f.a - fade);
+        // Straight down at the same gentle speed at every intensity: a blizzard means more and larger flakes, never
+        // faster or sideways ones.
         f.y += f.vy * dt;
-        f.x += (f.vx + Math.sin(f.ph) * 0.15) * dt;
       }
+      // Blizzard haze: a faint tint on the canvas element, updated in a few steps rather than every frame.
+      var hz = level > 0.5 ? Math.round((level - 0.5) * 8) : 0;
+      if (hz !== haze) { haze = hz; c.style.backgroundColor = hz ? color.replace(/[\d.]+\)$/, (hz * 0.015).toFixed(3) + ')') : ''; }
       draw();
     }
     function play() { if (c && !raf && !reduce.matches && !document.hidden) { last = 0; raf = requestAnimationFrame(tick); } }
     function pause() { if (raf) cancelAnimationFrame(raf); raf = 0; }
-    // While the loop runs it already redraws every frame; when still (reduced motion), redraw once per scroll frame.
+    function active() { lastAct = performance.now(); }
+    // While the loop runs it redraws every frame anyway; when still (reduced motion), redraw once per scroll frame.
     function onScroll() {
+      lastAct = performance.now();
       if (!c || raf || sraf) return;
       sraf = requestAnimationFrame(function () { sraf = 0; if (c && !raf) draw(); });
     }
+    var ACT = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'];
     function recolor() {
       if (!c) return;
       color = getComputedStyle(root).getPropertyValue('--flake').trim() || '#fff';
@@ -101,8 +143,12 @@
         c.setAttribute('aria-hidden', 'true');
         document.body.appendChild(c);
         ctx = c.getContext('2d');
+        level = 0;
+        haze = 0;
+        lastAct = performance.now();
         size();
         window.addEventListener('scroll', onScroll, { passive: true });
+        ACT.forEach(function (ev) { window.addEventListener(ev, active, { passive: true }); });
       }
       recolor();
       draw();
@@ -113,17 +159,22 @@
       if (sraf) cancelAnimationFrame(sraf);
       sraf = 0;
       window.removeEventListener('scroll', onScroll);
+      ACT.forEach(function (ev) { window.removeEventListener(ev, active); });
       if (c && c.parentNode) c.parentNode.removeChild(c);
       c = ctx = null;
       flakes = [];
+      level = 0;
     }
     window.addEventListener('resize', function () {
       if (!c) return;
       clearTimeout(rt);
       rt = setTimeout(function () { if (c) { size(); draw(); } }, 150);
     });
-    document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); else play(); });
-    function onReduce() { if (c) { pause(); size(); draw(); play(); } }
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) pause();
+      else { lastAct = performance.now(); play(); }
+    });
+    function onReduce() { if (c) { pause(); level = 0; size(); draw(); play(); } }
     if (reduce.addEventListener) reduce.addEventListener('change', onReduce);
     if (window.matchMedia) {
       var dark = window.matchMedia('(prefers-color-scheme: dark)');
@@ -131,7 +182,7 @@
     }
     return {
       sync: function () { if (isWinter() && !snowHidden()) on(); else off(); },
-      running: function () { return !!raf; }
+      level: function () { return level; }
     };
   })();
 
@@ -184,7 +235,7 @@
           bulbs += '<g class="fb" data-i="' + k + '" transform="translate(' + p.x.toFixed(1) + ' ' + (p.y + 0.6).toFixed(1) + ')">' +
             '<g class="fb-swing" style="--sw:' + sw + 's;--sd:' + del + 's">' +
             '<circle class="fb-halo" cx="0" cy="14" r="46" fill="url(#fh' + c + ')" style="--gd:' + dur + 's;--gl:' + del + 's"/>' +
-            '<use href="#fbulb" color="' + COLS[c] + '"/><rect class="fb-hit" x="-7" y="0" width="14" height="22" fill="transparent"/></g></g>';
+            '<use href="#fbulb" color="' + COLS[c] + '"/></g></g>';
           k++;
         }
       }
@@ -198,14 +249,50 @@
       svg.innerHTML = defs + '<g fill="none">' + wire + '</g>' + bulbs;
       return svg;
     }
-    function poke(g) {
-      if (!g || reduce.matches) return;
+    /* Easter Egg mode only: hovering near a bulb, or tapping beside one, makes it brighten and swing. The string sits
+       behind the content, so nothing on it takes pointer events: document-level listeners hit-test the pointer
+       against cached bulb boxes (page coordinates, refreshed on build and resize). Links and buttons keep every
+       click, and a tap on an interactive element is ignored. Reduced motion brightens without the swing. */
+    var boxes = [], mq = 0, mx = 0, my = 0;
+    function measure() {
+      boxes = [];
+      if (!el) return;
+      var sx = window.scrollX || 0, syy = window.scrollY || 0;
+      el.querySelectorAll('.fb').forEach(function (g) {
+        var r = g.querySelector('use').getBoundingClientRect();
+        boxes.push({ g: g, x: r.left + sx + r.width / 2, y: r.top + syy + r.height / 2, hw: r.width / 2 + 6, hh: r.height / 2 + 6, at: 0 });
+      });
+    }
+    function poke(b) {
+      var now = Date.now();
+      if (!b || now - b.at < 900) return;
+      b.at = now;
+      var g = b.g;
       g.classList.remove('is-poked');
       void g.getBoundingClientRect();
       g.classList.add('is-poked');
       setTimeout(function () { g.classList.remove('is-poked'); }, 1400);
     }
-    function onPoke(e) { var g = e.target.closest && e.target.closest('.fb'); if (g) poke(g); }
+    function eggsOn() { return !isSerious(); }
+    function hit(px, py, slack) {
+      var best = null, bd = Infinity;
+      for (var i = 0; i < boxes.length; i++) {
+        var b = boxes[i], dx = Math.abs(px - b.x), dy = Math.abs(py - b.y);
+        if (dx <= b.hw + slack && dy <= b.hh + slack && dx + dy < bd) { best = b; bd = dx + dy; }
+      }
+      return best;
+    }
+    function onMove(e) {
+      if (!el || !eggsOn() || e.pointerType === 'touch') return;
+      mx = e.pageX; my = e.pageY;
+      if (mq) return;
+      mq = requestAnimationFrame(function () { mq = 0; if (my < 140) poke(hit(mx, my, 0)); });
+    }
+    function onDown(e) {
+      if (!el || !eggsOn() || e.pageY > 160) return;
+      if (e.target.closest && e.target.closest('a,button,summary,input,select,textarea,label,[role="button"],[tabindex]')) return;
+      poke(hit(e.pageX, e.pageY, e.pointerType === 'mouse' ? 0 : 24));
+    }
     function flicker() {
       clearTimeout(ft);
       if (!el || reduce.matches) return;
@@ -221,21 +308,27 @@
     function on() {
       if (el) return;
       el = build();
-      el.addEventListener('pointerover', onPoke);
-      el.addEventListener('pointerdown', onPoke);
       document.body.insertBefore(el, document.body.firstChild);
+      measure();
+      document.addEventListener('pointermove', onMove, { passive: true });
+      document.addEventListener('pointerdown', onDown, { passive: true });
       flicker();
     }
     function off() {
       clearTimeout(ft);
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerdown', onDown);
+      if (mq) cancelAnimationFrame(mq);
+      mq = 0;
       if (el && el.parentNode) el.parentNode.removeChild(el);
       el = null;
+      boxes = [];
     }
     window.addEventListener('resize', function () {
       if (!el) return;
       clearTimeout(rt);
       rt = setTimeout(function () {
-        if (el && document.documentElement.clientWidth !== lastW) { off(); on(); }
+        if (el && document.documentElement.clientWidth !== lastW) { off(); on(); } else measure();
       }, 200);
     });
     if (reduce.addEventListener) reduce.addEventListener('change', function () { if (el) flicker(); });
@@ -259,8 +352,11 @@
   }
   if (seasonBtn) {
     seasonBtn.addEventListener('click', function () {
-      if (isWinter()) { delete root.dataset.season; store('aw-season', null); }
-      else { root.dataset.season = 'winter'; store('aw-season', 'winter'); }
+      // The choice is kept for this winter season only (see assets/js/season.js, inlined in the page head).
+      if (isWinter()) delete root.dataset.season;
+      else root.dataset.season = 'winter';
+      store('aw-season', isWinter() ? 'winter' : 'off');
+      store('aw-season-for', typeof awSeasonId === 'function' ? String(awSeasonId(new Date())) : null);
       showTheme();
     });
   }
@@ -354,6 +450,7 @@
   }
   window.AW = {
     serious: isSerious,
+    snowLevel: function () { return snow.level(); },
     reducedMotion: function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; },
     egg: function (name, api) { registry[name] = api; return api; },
     load: function (name) {
