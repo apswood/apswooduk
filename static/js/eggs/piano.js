@@ -124,7 +124,8 @@
     '.aw-piano .aw-hw-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:44px;padding:0 14px;border-radius:6px;border:1px solid #000;background:#17191b;color:#e6e3da;font-family:var(--head,sans-serif);font-size:.78rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 1px 2px rgba(0,0,0,.45);transition:transform .08s ease,box-shadow .08s ease,background .08s ease}' +
     '.aw-piano .aw-hw-btn:hover{background:#1e2124}' +
     '.aw-piano .aw-hw-btn:active,.aw-piano .aw-hw-btn.is-down,.aw-piano .aw-hw-btn[aria-pressed="true"]{transform:translateY(1px);background:#0b0c0d;box-shadow:inset 0 1px 3px rgba(0,0,0,.8)}' +
-    '.aw-piano .aw-hw-no{min-width:0;width:48px;height:48px;padding:0;border-radius:50%;font-size:.66rem;letter-spacing:.04em}' +
+    '.aw-piano .aw-hw-no{min-width:0;width:48px;height:48px;padding:0;border-radius:50%;flex-direction:column;gap:1px;font-size:.62rem;letter-spacing:.04em;line-height:1}' +
+    '.aw-piano .aw-hw-sign{font-family:Arial,Helvetica,sans-serif;font-size:1rem;font-weight:700;line-height:.8}' +
     '.aw-piano .aw-hw-btn:disabled{opacity:.5;cursor:default;transform:none;background:#17191b;box-shadow:0 1px 2px rgba(0,0,0,.45)}' +
     '@media(prefers-reduced-motion:reduce){.aw-lcd.is-holding .aw-lcd-fill{transition:none;width:var(--fill,0%)}.aw-piano .aw-hw-btn{transition:none}}' +
     '@media(max-width:560px){.aw-piano-panel{gap:8px}.aw-lcd{height:44px}.aw-lcd-text{font-size:.9rem;letter-spacing:.06em;padding:0 4px}.aw-piano .aw-hw-btn{min-width:56px;padding:0 10px}.aw-piano .aw-hw-no{width:46px;height:46px}}' +
@@ -493,7 +494,11 @@
   var demoIdx = 0;
   var demoStart = 0;
   var demoSpb = 0.75;
-  var demoEnd = 0;
+  var demoBeats = 0;
+  var demoReq = 0;
+  var demoPending = false;
+  var pendingTimer = null;
+  var pendingHandler = null;
   var lcdEl = null;
   var lcdText = null;
   var lcdFill = null;
@@ -527,6 +532,7 @@
       });
     });
     out.sort(function (a, b) { return a.t - b.t || a.m - b.m; });
+    demoBeats = ((demoData && demoData.bars) || []).length * per;
     demoNotes = out;
     return out;
   }
@@ -540,7 +546,8 @@
 
   // The piano voice from play(), with a note length and a short damper release so held notes ring.
   function demoNote(n, when) {
-    var f = 440 * Math.pow(2, (n.m - 69) / 12);
+    // The octave switch transposes the demo as it plays: it applies to every note scheduled after the change.
+    var f = 440 * Math.pow(2, (n.m + octave * 12 - 69) / 12);
     var peak = demoLevel(n);
     var off = when + Math.max(0.12, n.d * demoSpb) + 0.18;
 
@@ -585,11 +592,17 @@
   }
 
   // Look-ahead scheduler: every 60 ms queue the notes due in the next 300 ms on the audio clock.
+  // At the end of the piece it wraps to bar 1, one whole piece later, so the demo repeats with no gap.
   function demoSchedule() {
     if (!demoPlaying || !ctx || !demoBus) return;
     var now = ctx.currentTime;
     var notes = demoNoteList();
-    while (demoIdx < notes.length) {
+    if (!notes.length || !(demoBeats > 0)) return;
+    for (;;) {
+      if (demoIdx >= notes.length) {
+        demoIdx = 0;
+        demoStart += demoBeats * demoSpb;
+      }
       var n = notes[demoIdx];
       var when = demoStart + n.t * demoSpb;
       if (when > now + 0.3) break;
@@ -601,10 +614,6 @@
     }
     demoSources = demoSources.filter(function (s) { return s.end > now; });
     demoTimers = demoTimers.slice(-64);
-    if (demoIdx >= notes.length && now > demoEnd) {
-      stopDemo();
-      setStatus('Demo finished.');
-    }
   }
 
   function setLcd(state, text) {
@@ -643,8 +652,21 @@
     });
   }
 
+  function cancelPending() {
+    if (pendingTimer) clearTimeout(pendingTimer);
+    pendingTimer = null;
+    if (pendingHandler) {
+      document.removeEventListener('pointerdown', pendingHandler, true);
+      document.removeEventListener('keydown', pendingHandler, true);
+    }
+    pendingHandler = null;
+    demoPending = false;
+  }
+
   function stopDemo() {
-    var wasPlaying = demoPlaying;
+    var wasPlaying = demoPlaying || demoPending;
+    demoReq++;
+    cancelPending();
     demoTimers.forEach(function (t) { clearTimeout(t); });
     demoTimers = [];
     if (demoTick) clearInterval(demoTick);
@@ -688,8 +710,11 @@
       syncSoundUI();
       switched = true;
     }
+    var req = ++demoReq;
     withAudio(function () {
-      if (!el || el.hidden) return;
+      // Ignore a late start: the audio may only unlock after the demo was stopped or restarted.
+      if (req !== demoReq || demoPlaying || !el || el.hidden) return;
+      cancelPending();
       var tempo = Number(demoData && demoData.tempo) || 80;
       demoSpb = 60 / tempo;
       demoBus = ctx.createGain();
@@ -702,15 +727,49 @@
       demoPlaying = true;
       demoIdx = 0;
       demoStart = ctx.currentTime + 0.15;
-      var last = notes[notes.length - 1];
-      demoEnd = demoStart + notes.reduce(function (m, n) { return Math.max(m, n.t + n.d); }, last.t) * demoSpb + 0.8;
       setLcd('lit', LCD_PLAYING);
       if (demoBtn) demoBtn.setAttribute('aria-pressed', 'true');
       if (noBtn) noBtn.disabled = false;
-      setStatus((switched ? 'Sound switched on for the demo. ' : '') + 'Playing ' + ((demoData && demoData.title) || 'the demo') + '. Press NO or Escape to stop.');
+      setStatus((switched ? 'Sound switched on for the demo. ' : '') + 'Playing ' + ((demoData && demoData.title) || 'the demo') + '. It repeats until you press NO or Escape.');
       demoSchedule();
       demoTick = setInterval(demoSchedule, 60);
     });
+  }
+
+  /* Started from the terminal (piano --demo): typing the command is the deliberate gesture, so there is no hold.
+     If the browser still will not start audio, the display lights and the next tap or key starts it. */
+  function autoDemo() {
+    loadDemo().then(function () {
+      if (!el || el.hidden || demoPlaying) return;
+      startDemo();
+      if (!demoNoteList().length) return;
+      pendingTimer = setTimeout(function () {
+        pendingTimer = null;
+        if (demoPlaying || !el || el.hidden) return;
+        demoPending = true;
+        setLcd('lit', LCD_PLAYING);
+        if (noBtn) noBtn.disabled = false;
+        setStatus('Tap or press any key to start the demo.');
+        pendingHandler = function (e) {
+          if (e.type === 'keydown' && e.key === 'Escape') return;
+          if (e.target && e.target.closest && e.target.closest('.aw-hw-no, .aw-hw-btn')) return;
+          cancelPending();
+          startDemo();
+        };
+        document.addEventListener('pointerdown', pendingHandler, true);
+        document.addEventListener('keydown', pendingHandler, true);
+      }, 600);
+    });
+  }
+
+  // The round panel buttons read as on the hardware: the sign above the word.
+  function hwLabel(btn, sign, word) {
+    var a = AW.el('span', 'aw-hw-sign');
+    a.textContent = sign;
+    var b = AW.el('span', 'aw-hw-word');
+    b.textContent = word;
+    btn.appendChild(a);
+    btn.appendChild(b);
   }
 
   function clearHold() {
@@ -724,7 +783,7 @@
 
   function beginHold() {
     if (holding) return;
-    if (demoPlaying) {
+    if (demoPlaying || demoPending) {
       stopDemo();
       setStatus('Demo stopped.');
       return;
@@ -934,12 +993,12 @@
 
     noBtn = AW.el('button', 'aw-hw-btn aw-hw-no');
     noBtn.type = 'button';
-    noBtn.textContent = '\u2212/NO';
+    hwLabel(noBtn, '\u2212', 'NO');
     noBtn.disabled = true;
     noBtn.title = 'Stop the demo';
     noBtn.setAttribute('aria-label', 'Stop the demo');
     noBtn.addEventListener('click', function () {
-      if (!demoPlaying) return;
+      if (!demoPlaying && !demoPending) return;
       stopDemo();
       setStatus('Demo stopped.');
       if (demoBtn) demoBtn.focus();
@@ -947,7 +1006,15 @@
 
     panel.appendChild(lcdEl);
     panel.appendChild(demoBtn);
+    // +/YES sits beside −/NO as on the real panel. It does nothing, so it is kept out of the tab order and hidden from screen readers.
+    var yesBtn = AW.el('button', 'aw-hw-btn aw-hw-no aw-hw-yes');
+    yesBtn.type = 'button';
+    hwLabel(yesBtn, '+', 'YES');
+    yesBtn.tabIndex = -1;
+    yesBtn.setAttribute('aria-hidden', 'true');
+
     panel.appendChild(noBtn);
+    panel.appendChild(yesBtn);
     panel.appendChild(holdHint);
 
     // Phrase book: every phrase, with what has been found
@@ -1046,7 +1113,7 @@
       if (e.key === 'Escape') {
         e.preventDefault();
         if (holding) { abortHold(true); setStatus('Demo cancelled.'); return; }
-        if (demoPlaying) { stopDemo(); setStatus('Demo stopped.'); return; }
+        if (demoPlaying || demoPending) { stopDemo(); setStatus('Demo stopped.'); return; }
         close();
       }
     });
@@ -1077,7 +1144,7 @@
 
   function close() {
     abortHold(true);
-    if (demoPlaying) setStatus('Demo stopped.');
+    if (demoPlaying || demoPending) setStatus('Demo stopped.');
     stopDemo();
     if (!el) return;
     el.hidden = true;
@@ -1088,6 +1155,13 @@
     toggle: function (b) {
       if (el && !el.hidden) close();
       else load().then(function () { open(b); });
+    },
+    // open(opener, { demo: true }) is used by the terminal's piano and piano --demo commands.
+    open: function (b, opts) {
+      return load().then(function () {
+        if (!el || el.hidden) open(b);
+        if (opts && opts.demo) autoDemo();
+      });
     },
     stop: close
   });

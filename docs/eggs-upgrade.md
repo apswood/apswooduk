@@ -90,6 +90,9 @@ None of it adds facts about Andrew.
 - Once lit, the display reads "♪♪(NO to Stop)♪♪" and plays Chopin's Prelude in D-flat major, Op. 28 No. 15, all 89 bars, from `data/piano-demo.yaml` (published as `/piano-demo.json`). Notes come from the public-domain Mutopia Project edition. The source has no dynamics or pedalling, so hand balance and a short damper release are added in code.
 - Stop with the round −/NO button, Escape, or Demo again. Stopping cancels every scheduled note at once. Closing the keyboard stops it too.
 - If the piano's sound is off, the demo switches it on and says so.
+- The demo repeats from bar 1 with no gap until it is stopped. The octave switch transposes it while it plays.
+- A +/YES button sits beside −/NO, as on the hardware. It does nothing, so it is out of the tab order and hidden from screen readers.
+- Terminal: `piano` opens the keyboard over the current page, and `piano --demo` opens it and starts the demo with no hold. If the browser will not start audio yet, the display lights and the next tap or key starts it ("Tap or press any key to start the demo.").
 - The demo lights keys but never feeds the phrase trail, so it cannot find phrases.
 - The LCD reuses the board's dot-matrix grid (shared `.dm-matrix` rule in `site.css`) and font. The ♪ notes are drawn as pixel glyphs.
 - New copy: "HOLD DEMO 3 SEC", "LOADING...", "♪♪(NO to Stop)♪♪", "Hold for 3 seconds to play the demo", "Hold Demo for 3 seconds to play it.", "Sound switched on for the demo.", "Playing Chopin, Prelude in D-flat major, Op. 28 No. 15. Press NO or Escape to stop.", "Demo stopped.", "Demo cancelled.", "Demo finished.", "The demo could not load. Try again in a moment."

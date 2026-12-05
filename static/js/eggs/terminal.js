@@ -548,6 +548,12 @@
       .catch(function () { print('Could not read notice.txt.', 'aw-term-err'); });
   }
 
+  // piano and piano --demo: close the terminal and open the keyboard over the current page.
+  function openPiano(demo) {
+    close();
+    AW.load('piano').then(function (p) { if (p && p.open) p.open(null, { demo: demo }); });
+  }
+
   var HANDLERS = {
     help: runHelp,
     whoami: function () {
@@ -582,6 +588,8 @@
       close();
       AW.load('dig').then(function (d) { if (d) d.open(); });
     },
+    piano: function () { openPiano(false); },
+    pianodemo: function () { openPiano(true); },
     notice: runNotice
   };
 
@@ -594,7 +602,7 @@
     }
 
     var finished = recordTried(c);
-    var leaves = !!c.go || c.run === 'exit' || c.run === 'dig';
+    var leaves = !!c.go || c.run === 'exit' || c.run === 'dig' || c.run === 'piano' || c.run === 'pianodemo';
     if (finished && !leaves) later(printCompletion, AW.reducedMotion() ? 0 : 400);
 
     if (c.run && HANDLERS[c.run]) {
