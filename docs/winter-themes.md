@@ -12,11 +12,18 @@ They replace Midsummer and Polar night while winter is on; the theme button stil
 
 ## What each theme shows
 
-- Both: cool palette, snow caps on cards and buttons, ice crystals in two corners, falling snow, a drift that piles
+- Both: cool palette, snow caps on cards and buttons, a rim of glowing ice round their edges, falling snow, a drift that piles
   up along the bottom of the page and snow settling on the departure board's frame.
 - Midwinter: a festoon of coloured bulbs along the top of the page, behind the text. Hovering near a bulb or tapping
   beside one makes it brighten and swing slightly (egg mode on or off).
 - Aurora Borealis: slow polar lights along the top of the page and faintly behind it.
+
+## Ice rims
+
+- On chips, buttons, cards, the CV call-out and status rows: a thin icy gradient ring cut to the border with a mask, a
+  white-and-blue glow from the box's own shadow (stronger in Aurora Borealis, bluer in Midwinter) and a glint that runs
+  along the rim every 9 s, staggered between neighbours. Only the edge changes; fills and text are untouched.
+- Phones and touch screens get one softer glow and no glint. Reduced motion: no glint.
 
 ## Snow
 
@@ -26,7 +33,7 @@ They replace Midsummer and Polar night while winter is on; the theme button stil
 - The drift at the bottom builds slowly, faster in heavier snow, up to 60 px (36 px on phones). The footer keeps room
   for it, so it never covers footer links. Its level is kept for the browser session.
 - The departure board's cap and corner drifts follow the same level, a little ahead of the ground.
-- Hide Snow removes falling snow, the drift, the board snow, the snow caps and the corner ice. Show Snow brings them back.
+- Hide Snow removes falling snow, the drift, the board snow, the snow caps and the ice rims. Show Snow brings them back.
 - Reduced motion: no falling animation and no flicker or swing; a few still flakes, a half-height drift and a static
   board cap.
 - The animation loop stops when snow is hidden or the tab is in the background.
