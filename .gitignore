@@ -8,3 +8,4 @@ resources/
 skills-lock.json
 .wrangler/
 node_modules/
+.tmp/
