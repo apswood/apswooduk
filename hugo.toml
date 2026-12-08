@@ -10,6 +10,8 @@ disableKinds = ["taxonomy", "term", "RSS"]
 
 [params]
   description = "Andrew Wood, Technology Operations & Engineering Leadership. CV and portfolio."
+  # Cloudflare Web Analytics (cookieless). Loaded on every HTML page in production builds only.
+  cfBeaconToken = "89a071c488bc453181528a0d0ef2335b"
 
 [mediaTypes]
   [mediaTypes."text/markdown"]

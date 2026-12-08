@@ -66,6 +66,7 @@
   <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
   {{ $motion := resources.Get "js/motion.js" | minify | fingerprint }}
   <script src="{{ $motion.RelPermalink }}" integrity="{{ $motion.Data.Integrity }}" defer></script>
+  {{ partial "web-analytics.html" . }}
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>

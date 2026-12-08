@@ -1,0 +1,6 @@
+{{- /* Cloudflare Web Analytics: cookieless page-view beacon. Production builds only, so `hugo server` is not counted.
+       The CSP in static/_headers allows static.cloudflareinsights.com (script) and cloudflareinsights.com (connect),
+       and scripts/prepublish-check.sh allows this one third-party script and no other. */ -}}
+{{- with site.Params.cfBeaconToken }}{{ if hugo.IsProduction }}
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "{{ . }}"}'></script><!-- End Cloudflare Web Analytics -->
+{{- end }}{{ end }}

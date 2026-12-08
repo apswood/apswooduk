@@ -11,7 +11,12 @@ EMDASH=$(printf '\xe2\x80\x94')
 if grep -rl "TODO(andrew)" public --include='*.html' --include='*.md' --include='*.txt' | tee "$T/aw-todo" >/dev/null && [ -s "$T/aw-todo" ]; then bad "placeholder text is visible on: $(tr '\n' ' ' < "$T/aw-todo")"; fi
 grep -rl "$EMDASH" public >/dev/null && bad "em dash in built output"
 grep -rniE "roundel|new johnston|johnston 100|oyster|\bTfL\b|london underground" public --include='*.html' --include='*.md' --include='*.txt' --include='*.js' --include='*.css' --include='*.json' -l | grep -q . && bad "banned brand term in built output"
-grep -rnE "<script[^>]+src=[\"']?https?://|<link[^>]+href=[\"']?https?://[^>]*(\.css|font)" public --include='*.html' | grep -q . && bad "third-party script or stylesheet"
+# The Cloudflare Web Analytics beacon is the only third-party script allowed. Matches are extracted with -o
+# because minified pages are one line, so a whole-line filter could hide another script on the same page.
+BEACON_RE="src=[\"']?https://static\.cloudflareinsights\.com/beacon\.min\.js$"
+grep -rhoE "<script[^>]+src=[\"']?https?://[^\"' >]+" public --include='*.html' | grep -vE "$BEACON_RE" | grep -q . && bad "third-party script"
+grep -rnE "<link[^>]+href=[\"']?https?://[^>]*(\.css|font)" public --include='*.html' | grep -q . && bad "third-party stylesheet"
+for f in public/index.html public/404.html; do grep -q "static.cloudflareinsights.com/beacon.min.js" "$f" || bad "Web Analytics beacon missing from $f"; done
 grep -rnE "document\.cookie" public static assets layouts -l | grep -q . && bad "cookie use"
 grep -q 'src="/\?[^/h]' public/404.html && bad "404 has a relative asset path"
 awk '/^ *- text: "/{t=$0; sub(/^ *- text: "/,"",t); sub(/"[^"]*$/,"",t)} /^ *publish: false/{print t}' data/experience.yaml | while IFS= read -r t; do

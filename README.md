@@ -16,8 +16,9 @@ The project has three aims:
 2.  Serve as a working exercise in scripting, static-site tooling, and AI-assisted development.
 3.  Keep the overhead low enough that an AI agent can make, check, and commit a change safely.
 
-To meet the third aim, the site has no server, database, framework, third-party scripts, or
-cookies. Everything is plain text that standard tools can read and check.
+To meet the third aim, the site has no server, database, framework, or cookies, and no
+third-party scripts apart from the cookieless Cloudflare Web Analytics beacon (see
+`docs/traffic-labels.md`). Everything is plain text that standard tools can read and check.
 
 ## Architecture
 
@@ -97,7 +98,8 @@ The checks are code that runs on every build. A build fails if any of the follow
 -   The source or the built site contains an em dash, banned filler words, or banned brand terms.
 -   Placeholder text such as `TODO(andrew)` would be visible to a visitor.
 -   An unpublished outcome, lesson, or case study appears anywhere in the built site.
--   The built site loads a third-party script or stylesheet, or uses cookies.
+-   The built site loads a third-party script (other than the Cloudflare Web Analytics beacon) or stylesheet,
+    or uses cookies.
 
 ## Working with AI agents
 

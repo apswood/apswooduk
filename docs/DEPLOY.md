@@ -11,8 +11,8 @@ Every push to `master` triggers a Cloudflare build. It runs the publish-gate tes
 If you use Cloudflare Pages instead, there is no deploy command. Use the same build command, set the output directory to `public`, and set `HUGO_VERSION`. In that case `wrangler.jsonc` is not needed.
 
 ## What the repo provides
-- `static/_headers` becomes `public/_headers`: security headers, a same-origin-only content security policy, and long caching for fingerprinted CSS and JS.
-- `wrangler.jsonc`: serves `public/` and returns the standalone `404.html` for unknown URLs.
+- `static/_headers` becomes `public/_headers`: security headers, a same-origin content security policy (plus the Cloudflare Web Analytics beacon), and long caching for fingerprinted CSS and JS.
+- `wrangler.jsonc`: serves `public/`, returns the standalone `404.html` for unknown URLs, and binds the `apswooduk_traffic` Analytics Engine dataset that the Worker writes traffic labels to. See `docs/traffic-labels.md`.
 - After the first deploy, open the site with the browser console open and check for CSP errors.
 
 ## Custom domain
