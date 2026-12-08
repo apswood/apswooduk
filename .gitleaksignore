@@ -1,0 +1,2 @@
+# Cloudflare Web Analytics beacon ID. It is public by design (sent in every page's HTML), not a credential.
+38c7850548555fc8907fe77d787d7e98bf447540:hugo.toml:generic-api-key:14

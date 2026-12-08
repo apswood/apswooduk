@@ -4,7 +4,7 @@ Two things measure traffic. Neither blocks anything, and neither changes a respo
 
 1. **Cloudflare Web Analytics** counts page views from real browsers. It is a small cookieless script
    (`layouts/partials/web-analytics.html`) on every HTML page, production builds only. Bots that do not run
-   JavaScript never load it, so its numbers are close to "people". The token is `cfBeaconToken` in `hugo.toml`.
+   JavaScript never load it, so its numbers are close to "people". The token is `cfWebAnalyticsBeacon` in `hugo.toml`.
 2. **The Worker** (`worker/index.js`) labels every request it handles and writes one row to the Workers
    Analytics Engine dataset `apswooduk_traffic`. This is the only place crawlers show up, because they do
    not run the beacon.
