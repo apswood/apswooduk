@@ -36,6 +36,9 @@ straight from static assets and are not counted (see `run_worker_first` in `wran
 
 ## Setup in Cloudflare
 
+**Once per account, before the first deploy:** open **Workers & Pages > Analytics Engine** in the dashboard
+and enable it. Without this the deploy fails with `You need to enable Analytics Engine [code: 10089]`.
+
 The binding is in `wrangler.jsonc`, so the next Workers Builds deploy creates it, and the dataset appears on the
 first request. Nothing needs adding under the Worker's Bindings in the dashboard. Do not add it there as well:
 the deploy replaces dashboard bindings with what `wrangler.jsonc` says.
